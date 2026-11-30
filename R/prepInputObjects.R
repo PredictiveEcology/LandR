@@ -929,6 +929,67 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
 prepInputsFireYear <- function(..., rasterToMatch, fireField = "YEAR", earliestYear = 1950,
                               latestYear = Inf,
                               urlPre1972 = .nfdbPre1972URL(list(...)$url, earliestYear)) {
+  rd <- .readFirePolys(..., rasterToMatch = rasterToMatch, fireField = fireField,
+                       latestYear = latestYear, urlPre1972 = urlPre1972)
+  allFires <- rd$fires
+  fun <- rd$fun
+  postProcessArgs <- rd$postProcessArgs
+
+  ## If no valid polygons, return empty raster
+  if (nrow(allFires) == 0) {
+    if (inherits(rasterToMatch, "SpatRaster")) {
+      fireRas <- rast(rasterToMatch, vals = NA)
+    } else {
+      fireRas <- raster::raster(rasterToMatch)
+      fireRas[] <- NA
+    }
+    return(fireRas)
+  }
+
+  ## Transform to raster CRS if needed
+  if (!identical(crs(allFires), crs(rasterToMatch))) {
+    allFires <- terra::project(allFires, crs(rasterToMatch))
+  }
+
+  if (isTRUE(grepl("vect", fun))) {
+    allFires <- st_as_sf(allFires)
+  }
+
+  allFires <- st_zm(allFires)
+
+  allFires <- st_cast(allFires, "MULTIPOLYGON") ## collapse them into a single multipolygon
+  allFires <- st_transform(allFires, crs(rasterToMatch))
+  if (!is(allFires[[fireField]], "numeric")) {
+    warning("Chosen fireField will be coerced to numeric")
+    d[[fireField]] <- as.numeric(as.factor(d[[fireField]]))
+  }
+  if (is(rasterToMatch, "SpatRaster")) {
+    if (!is(allFires, "SpatVector")) {
+      allFires <- vect(allFires)
+    }
+
+    ## fun = max to take the most recent fire year
+    fireRas <- terra::rasterize(allFires, rasterToMatch, field = fireField, fun = max)
+    fireRas[
+      !is.na(terra::values(fireRas, mat = FALSE)) &
+        terra::values(fireRas, mat = FALSE) < earliestYear
+    ] <- NA
+  } else {
+    .requireNamespace("fasterize", stopOnFALSE = TRUE)
+    fireRas <- fasterize::fasterize(d, raster = rasterToMatch, field = fireField)
+    fireRas[!is.na(as.vector(fireRas[])) & as.vector(fireRas[]) < earliestYear] <- NA
+  }
+
+  ## This may potentially result in dots intended for postProcess being lost.
+  fireRas <- do.call(postProcess, append(list(x = fireRas), postProcessArgs))
+
+  return(fireRas)
+}
+
+## The fire polygons of prepInputsFireYear(), read, cropped to rasterToMatch, valid, and at or before latestYear
+## (not yet rasterized). Also used by prepInputsDisturbanceYear(), which needs each year's polygons.
+## Returns list(fires = SpatVector, fun, postProcessArgs).
+.readFirePolys <- function(..., rasterToMatch, fireField = "YEAR", latestYear = Inf, urlPre1972 = NULL) {
   dots <- list(...)
   fun <- if (is.null(dots$fun)) "terra::vect" else dots$fun
   dots$fun <- NULL # need to do this or else it will pass double to the prepInputs
@@ -1018,55 +1079,7 @@ prepInputsFireYear <- function(..., rasterToMatch, fireField = "YEAR", earliestY
     allFires <- allFires[as.data.frame(allFires)[[fireField]] <= latestYear, ]
   }
 
-  ## If no valid polygons, return empty raster
-  if (nrow(allFires) == 0) {
-    if (inherits(rasterToMatch, "SpatRaster")) {
-      fireRas <- rast(rasterToMatch, vals = NA)
-    } else {
-      fireRas <- raster::raster(rasterToMatch)
-      fireRas[] <- NA
-    }
-    return(fireRas)
-  }
-
-  ## Transform to raster CRS if needed
-  if (!identical(crs(allFires), crs(rasterToMatch))) {
-    allFires <- terra::project(allFires, crs(rasterToMatch))
-  }
-
-  if (isTRUE(grepl("vect", fun))) {
-    allFires <- st_as_sf(allFires)
-  }
-
-  allFires <- st_zm(allFires)
-
-  allFires <- st_cast(allFires, "MULTIPOLYGON") ## collapse them into a single multipolygon
-  allFires <- st_transform(allFires, crs(rasterToMatch))
-  if (!is(allFires[[fireField]], "numeric")) {
-    warning("Chosen fireField will be coerced to numeric")
-    d[[fireField]] <- as.numeric(as.factor(d[[fireField]]))
-  }
-  if (is(rasterToMatch, "SpatRaster")) {
-    if (!is(allFires, "SpatVector")) {
-      allFires <- vect(allFires)
-    }
-
-    ## fun = max to take the most recent fire year
-    fireRas <- terra::rasterize(allFires, rasterToMatch, field = fireField, fun = max)
-    fireRas[
-      !is.na(terra::values(fireRas, mat = FALSE)) &
-        terra::values(fireRas, mat = FALSE) < earliestYear
-    ] <- NA
-  } else {
-    .requireNamespace("fasterize", stopOnFALSE = TRUE)
-    fireRas <- fasterize::fasterize(d, raster = rasterToMatch, field = fireField)
-    fireRas[!is.na(as.vector(fireRas[])) & as.vector(fireRas[]) < earliestYear] <- NA
-  }
-
-  ## This may potentially result in dots intended for postProcess being lost.
-  fireRas <- do.call(postProcess, append(list(x = fireRas), postProcessArgs))
-
-  return(fireRas)
+  list(fires = allFires, fun = fun, postProcessArgs = postProcessArgs)
 }
 
 ## The CWFIS archive of fires before 1972 that sits beside `url`, when `url` is the current-version
