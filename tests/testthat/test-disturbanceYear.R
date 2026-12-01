@@ -9,7 +9,7 @@ test_that("lastDisturbanceYear applies each source to its own period", {
     nfdb = list(`1960` = 1L, `1975` = c(2L, 3L), `1990` = 4L, `2000` = 6L),
     nbac = list(`1975` = 2L, `1990` = 4L, `2000` = 6L),
     canladFire = list(`1991` = c(4L, 5L), `2001` = 7L),
-    canladHarvest = list(`2010` = 8L), sources = noPre)
+    canladHarvest = list(`2010` = 8L), sources = noPre, polygonAgreement = FALSE)
   y <- lastDisturbanceYear(8, 2020L, byYr)
   expect_identical(y[1], 1960L)          # before 1972: NFDB alone
   expect_identical(y[2], 1975L)          # 1972-1984: NFDB and NBAC agree
@@ -65,8 +65,9 @@ test_that("with Pre-CanLaD (\"all\"), Pre-CanLaD decides before 1985 and polygon
     canladFire = list(`1991` = 6L),
     preCanladFire = list(`1960` = 2L, `1975` = 4L, `1970` = 5L), preCanladHarvest = list(`1980` = 7L))
   y <- lastDisturbanceYear(7, 2020L, byYr)
-  expect_identical(y[1], NA_integer_)  # NFDB alone before 1972 no longer counts
-  expect_identical(y[2], 1960L)        # NFDB and Pre-CanLaD
+  expect_identical(y[1], 1960L)        # before 1972, NFDB counts as well as Pre-CanLaD
+  expect_identical(y[2], 1960L)        # NFDB and Pre-CanLaD: one event
+  expect_identical(byYr[["1960"]], 1:2)
   expect_identical(y[3], NA_integer_)  # NFDB and NBAC agree, Pre-CanLaD did not see it
   expect_identical(y[4], 1975L)
   expect_identical(y[5], 1970L)        # Pre-CanLaD alone
@@ -86,7 +87,7 @@ test_that("sources picks the records; without a raster source the polygons decid
   ## NFDB alone: every NFDB polygon
   expect_identical(do.call(disturbancesByYear, c(args, list(sources = "NFDB"))),
                    list(`1960` = 1L, `1975` = 2:3, `1990` = 4:5))
-  expect_identical(.disturbanceSources("all"), c("NFDB", "NBAC", "CanLaD", "PreCanLaD"))
+  expect_identical(.disturbanceSources("all"), c("NFDB", "NBAC", "CanLaD", "NTEMS", "PreCanLaD"))
   expect_error(.disturbanceSources(c("NFDB", "canlad")), "\"canlad\"")
 })
 
@@ -108,6 +109,55 @@ test_that("prepInputsDisturbanceYear counts a pixel when enough of its Pre-CanLa
   expect_identical(as.integer(terra::values(run(latestYear = 2000L), mat = FALSE)), c(1970L, NA, 1955L, 1980L))
   expect_identical(as.integer(terra::values(run(latestYear = 1975L), mat = FALSE)), c(1970L, NA, 1955L, NA))
   expect_identical(run(latestYear = 2000L, byYear = TRUE), list(`1955` = 3L, `1970` = 1L, `1980` = 4L))
+})
+
+test_that("from 1985, CanLaD or NTEMS counts; an NTEMS event within a year of a CanLaD one is the same event", {
+  byYr <- disturbancesByYear(
+    latestYear = 2020L,
+    nfdb = list(`1990` = 1L, `1992` = 6L), nbac = list(`1990` = 1L),
+    canladFire = list(`1991` = 1L, `2001` = 2L), canladHarvest = list(`2010` = 4L),
+    ntemsFire = list(`2000` = 2L, `1995` = 3L), ntemsHarvest = list(`2010` = 4L, `2012` = 5L))
+  y <- lastDisturbanceYear(6, 2020L, byYr)
+  expect_identical(y[1], 1990L)        # CanLaD, dated by the polygons
+  expect_identical(y[2], 2000L)        # CanLaD seen in 2001, no polygon: NTEMS's year
+  expect_identical(y[3], 1995L)        # NTEMS alone
+  expect_identical(y[4], 2010L)        # harvest in both: one event
+  expect_identical(y[5], 2012L)        # NTEMS harvest alone
+  expect_identical(y[6], NA_integer_)  # NFDB alone does not count
+  expect_false(2L %in% byYr[["2001"]]) # not counted twice
+  ## NTEMS without CanLaD
+  expect_identical(disturbancesByYear(2020L, canladFire = list(`2001` = 2L), ntemsFire = list(`1995` = 3L),
+                                      sources = "NTEMS"), list(`1995` = 3L))
+  expect_true("NTEMS" %in% .disturbanceSources("all"))
+})
+
+test_that("prepInputsDisturbanceYear counts a pixel when enough of its NTEMS cells are disturbed", {
+  td <- withr::local_tempdir()
+  rtm <- terra::rast(nrows = 2, ncols = 2, xmin = 0, xmax = 480, ymin = 0, ymax = 480, crs = "EPSG:3978", vals = 1)
+  fine <- terra::rast(terra::ext(rtm), resolution = 30, crs = terra::crs(rtm))
+  ## NTEMS: 0 = none, NA outside its forested area. Pixel 1 half fire in 1990; pixel 2 a quarter fire in 1995,
+  ## the rest NA (NA must count as undisturbed); pixel 4 all harvest in 2000 (harvest file)
+  fy <- matrix(0L, 16, 16); fy[1:8, 1:4] <- 1990L; fy[1:8, 9:10] <- 1995L; fy[1:8, 11:16] <- NA
+  hy <- matrix(0L, 16, 16); hy[9:16, 9:16] <- 2000L
+  terra::writeRaster(terra::rast(fine, vals = as.vector(t(fy))), file.path(td, "nt_fire.tif"))
+  terra::writeRaster(terra::rast(fine, vals = as.vector(t(hy))), file.path(td, "nt_harv.tif"))
+  out <- prepInputsDisturbanceYear(rtm, latestYear = 2005L, destinationPath = td, sources = "NTEMS", ntemsURL = NULL,
+                                   ntemsFiles = c(fire = "nt_fire", harvest = "nt_harv"))
+  expect_identical(as.integer(terra::values(out, mat = FALSE)), c(1990L, NA, NA, 2000L))
+})
+
+test_that("from 1985, NFDB and NBAC agreeing count where no Landsat record saw a disturbance (polygonAgreement)", {
+  args <- list(latestYear = 2020L, nfdb = list(`1990` = 1:3, `2005` = 4L), nbac = list(`1990` = 1:2, `2005` = 4L),
+               canladFire = list(`1991` = 2L))
+  byYr <- do.call(disturbancesByYear, args)
+  y <- lastDisturbanceYear(4, 2020L, byYr)
+  expect_identical(y, c(1990L, 1990L, NA, 2005L))        # 1 and 4 by agreement; 3 is NFDB alone
+  expect_identical(byYr[["1990"]], 1:2)                  # 2 once: CanLaD's fire, dated by the polygons
+  expect_identical(lastDisturbanceYear(4, 2020L, do.call(disturbancesByYear, c(args, polygonAgreement = FALSE))),
+                   c(NA, 1990L, NA, NA))
+  ## needs both polygon sets and a Landsat record
+  expect_identical(lastDisturbanceYear(4, 2020L, do.call(disturbancesByYear, c(args, list(sources = c("NFDB", "CanLaD"))))),
+                   c(NA, 1990L, NA, NA))
 })
 
 test_that("prescribed burns are recognised in NFDB and NBAC spellings", {

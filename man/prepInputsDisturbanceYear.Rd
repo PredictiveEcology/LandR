@@ -4,7 +4,7 @@
 \alias{prepInputsDisturbanceYear}
 \alias{disturbancesByYear}
 \alias{lastDisturbanceYear}
-\title{Year of the last stand-replacing disturbance, from NFDB, NBAC, CanLaD and Pre-CanLaD}
+\title{Year of the last stand-replacing disturbance, from NFDB, NBAC, CanLaD, NTEMS and Pre-CanLaD}
 \usage{
 prepInputsDisturbanceYear(
   rasterToMatch,
@@ -29,6 +29,10 @@ prepInputsDisturbanceYear(
     "preCanlad_disturbanceType_v2_20251126.tif"),
   preCanladFireTypes = 2L,
   preCanladHarvestTypes = 3L,
+  ntemsURL = "https://opendata.nfis.org/downloads/forest_change",
+  ntemsFiles = c(fire = "CA_Forest_Fire_1985-2022", harvest =
+    "CA_Forest_Harvest_1985-2022"),
+  polygonAgreement = TRUE,
   minFraction = 0.5,
   byYear = FALSE
 )
@@ -41,7 +45,10 @@ disturbancesByYear(
   canladHarvest = list(),
   preCanladFire = list(),
   preCanladHarvest = list(),
+  ntemsFire = list(),
+  ntemsHarvest = list(),
   sources = "all",
+  polygonAgreement = TRUE,
   canladStart = 1985L,
   agreeFrom = 1972L,
   earliestYear = 1950L
@@ -60,8 +67,8 @@ raster operations (i.e., the one used throughout the simulation).
 
 \item{earliestYear}{disturbances before this year are ignored.}
 
-\item{sources}{the records to use: any of \code{"NFDB"}, \code{"NBAC"}, \code{"CanLaD"} and \code{"PreCanLaD"}, or \code{"all"}
-for all four.}
+\item{sources}{the records to use: any of \code{"NFDB"}, \code{"NBAC"}, \code{"CanLaD"}, \code{"NTEMS"} and \code{"PreCanLaD"}, or
+\code{"all"} for all five.}
 
 \item{nfdbURL, nbacURL}{the NFDB and NBAC polygon archives (\code{NULL}: that source is not used).}
 
@@ -80,12 +87,21 @@ for all four.}
 \item{preCanladFireTypes, preCanladHarvestTypes}{Pre-CanLaD types counted as stand-replacing fire and
 harvest (2 fire, 3 harvest, 4 insect).}
 
-\item{minFraction}{share of a pixel's CanLaD or Pre-CanLaD cells that must be disturbed.}
+\item{ntemsURL}{folder of the NTEMS zip archives, or \code{NULL} for \code{.tif} files already in \code{destinationPath}.}
+
+\item{ntemsFiles}{the NTEMS wildfire and harvest year products (file names without extension), named \code{fire}
+and \code{harvest}.}
+
+\item{polygonAgreement}{from \code{canladStart}, also count NFDB and NBAC polygons of the same year that both cover
+a pixel, when \code{"NFDB"}, \code{"NBAC"} and a Landsat record (\code{"CanLaD"} or \code{"NTEMS"}) are in \code{sources}. \code{FALSE}
+with \code{sources = c("NFDB", "NBAC", "CanLaD")} gives the rule of LandR 1.2.0.9067.}
+
+\item{minFraction}{share of a pixel's CanLaD, NTEMS or Pre-CanLaD cells that must be disturbed.}
 
 \item{byYear}{for \code{lastDisturbanceYear()}: a list named by year of pixels.}
 
-\item{nfdb, nbac, canladFire, canladHarvest, preCanladFire, preCanladHarvest}{see the description of
-\code{disturbancesByYear()}.}
+\item{nfdb, nbac, canladFire, canladHarvest, ntemsFire, ntemsHarvest, preCanladFire, preCanladHarvest}{see the
+description of \code{disturbancesByYear()}.}
 
 \item{n}{number of pixels.}
 }
@@ -97,36 +113,46 @@ disturbed pixels (cell numbers of \code{rasterToMatch}), as \code{\link[=disturb
 \description{
 For \code{\link[=prepInputsStandAgeMap]{prepInputsStandAgeMap()}} (its \code{firePerimeters}) and \code{Biomass_borealDataPrep}, which set stand age to
 \code{dataYear} minus this year. Each source decides a different period, the one where it agrees best with
-later SCANFI stand ages and biomass (an ELF 4.3 check of every forest pixel, 1950-2024). With all four
-\code{sources} (the default, \code{"all"}):
+later SCANFI stand ages and biomass (an ELF 4.3 check of every forest pixel, 1950-2024), and where the
+resulting ages best predict canopy height on held-out pixels (five ELFs). With all five \code{sources} (the
+default, \code{"all"}):
 }
 \details{
 \itemize{
-\item from \code{canladStart} (1985): CanLaD (Canada Landsat Disturbance, 30 m). A pixel burned when at least
-\code{minFraction} of its CanLaD cells are wildfire (class 1, which CanLaD confirms with NBAC) in a year or
-the next (a late fire shows in the next summer's image); the year is that of an NFDB or NBAC polygon
-over the pixel in those two years, else CanLaD's. A pixel was cut when at least \code{minFraction} of its
-cells are harvest (\code{harvestClasses}). NFDB or NBAC polygons alone do not count: where CanLaD saw no fire,
-SCANFI showed a young stand after only 6-14\% of them;
-\item before \code{canladStart}: Pre-CanLaD (Landsat disturbance 1950-1984, 30 m, part of SCANFI v2), the same way:
-at least \code{minFraction} of the pixel's cells are fire (\code{preCanladFireTypes}) or harvest
+\item from \code{canladStart} (1985): CanLaD (Canada Landsat Disturbance, 30 m) or NTEMS (UBC/CFS Landsat wildfire and
+harvest years, 30 m, 1985-2022). A pixel burned when at least \code{minFraction} of its CanLaD cells are
+wildfire (class 1, which CanLaD confirms with NBAC) in a year or the next (a late fire shows in the next
+summer's image), or at least \code{minFraction} of its NTEMS cells are wildfire in one year. A CanLaD fire's
+year is that of an NFDB or NBAC polygon over the pixel in those two years, else NTEMS's year when within a
+year, else CanLaD's. A pixel was cut when at least \code{minFraction} of its cells are CanLaD harvest
+(\code{harvestClasses}) or NTEMS harvest. An NTEMS event within a year of a CanLaD one on the same pixel is the
+same event. With \code{polygonAgreement = TRUE} (default), a fire also counts where NFDB and NBAC polygons of
+the same year both cover the pixel and neither Landsat record saw it (no disturbance within a year): in
+ELF 4.3 such pixels were as short in 2022 as fires all three records saw. One polygon set alone does not
+count: where CanLaD saw no fire, SCANFI showed a young stand after only 6-14\% of them, and stands under
+NFDB-only polygons were mostly tall in 2022 (unburned islands, which NBAC maps and NFDB does not). Adding
+NTEMS to CanLaD improved held-out height prediction in all five test ELFs;
+\item \code{agreeFrom} (1972) to \code{canladStart - 1}: Pre-CanLaD (Landsat disturbance 1950-1984, 30 m, part of SCANFI
+v2), the same way: at least \code{minFraction} of the pixel's cells are fire (\code{preCanladFireTypes}) or harvest
 (\code{preCanladHarvestTypes}) of one year. Its fire years are already corrected to NFDB or NBAC. Polygons
 alone do not count: 3-10 years after a 1972-1984 fire that NFDB and NBAC both mapped but Pre-CanLaD did
 not, SCANFI biomass was 38 t/ha, against 17 t/ha where Pre-CanLaD agreed (58 t/ha in unburned forest).
-Pre-CanLaD keeps one disturbance per cell, the last before 1985.
+Pre-CanLaD keeps one disturbance per cell, the last before 1985;
+\item before \code{agreeFrom}: Pre-CanLaD or an NFDB polygon. No record does well here (against provincial inventory
+stand origins of 1950-1971, every rule found 14\% or fewer), so both are used.
 }
 
 Without \code{"PreCanLaD"}, the polygons decide before \code{canladStart}: before \code{agreeFrom} (1972) an NFDB
 polygon, then NFDB and NBAC polygons of the same year (or the one polygon source given). Without
-\code{"CanLaD"}, the polygons decide from \code{canladStart} the same way.
+\code{"CanLaD"} and \code{"NTEMS"}, the polygons decide from \code{canladStart} the same way.
 
 Prescribed burns are not stand-replacing and are dropped from NFDB and NBAC.
 }
 \section{Functions}{
 \itemize{
 \item \code{disturbancesByYear()}: the rule, on pixel indices: \code{nfdb}, \code{nbac}, \code{canladFire},
-\code{canladHarvest}, \code{preCanladFire} and \code{preCanladHarvest} are lists named by year of the pixels each source
-flags that year. Returns a list named by year of the pixels the rule counts as disturbed that year (at or
+\code{canladHarvest}, \code{ntemsFire}, \code{ntemsHarvest}, \code{preCanladFire} and \code{preCanladHarvest} are lists named by
+year of the pixels each source flags that year. Returns a list named by year of the pixels the rule counts as disturbed that year (at or
 before \code{latestYear}).
 
 \item \code{lastDisturbanceYear()}: each pixel's last year in \code{byYear} (from \code{disturbancesByYear()}) at or
