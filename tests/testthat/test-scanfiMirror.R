@@ -67,24 +67,6 @@ test_that("the default remap can be switched off", {
   expect_null(.withScanfiRemap(getOption("reproducible.urlRemap")))
 })
 
-test_that("SCANFI downloads run under the default remap, and leave no global option", {
-  skip_if_not("makeUrlRemap" %in% getNamespaceExports("reproducible"))
-  withr::local_options(list(reproducible.urlRemap = NULL, LandR.scanfiMirror = TRUE,
-                            reproducible.cachePath = withr::local_tempdir(),
-                            reproducible.useMemoise = FALSE))
-  seen <- NULL
-  testthat::local_mocked_bindings(
-    prepInputs = function(...) {
-      seen <<- getOption("reproducible.urlRemap")
-      terra::rast(nrows = 2, ncols = 2, vals = 50)
-    }
-  )
-  suppressMessages(prepInputsStandAgeMap(dataSource = "SCANFI", dataYear = 2020, dataVersion = "V2",
-                                         destinationPath = withr::local_tempdir(), fireURL = NA))
-  expect_true(is.function(seen))
-  expect_null(getOption("reproducible.urlRemap"))
-})
-
 test_that("the forest-land land cover reads run under the default remap too", {
   ## prepInputs_SCANFI_LCC_FAO() reads the land cover of each forest-land year besides `year`'s
   ## own. Those reads sat outside the per-download remap, so they went to Google Drive.
@@ -111,24 +93,6 @@ test_that("the forest-land land cover reads run under the default remap too", {
     expect_true(.scanfiLCCFAOSource(y, "V2")$url %in% remapped, info = paste("year", y))
   }
   expect_null(getOption("reproducible.urlRemap"))
-})
-
-test_that("a supplied ageURL reaches prepInputs for SCANFI V1 and V2", {
-  withr::local_options(reproducible.cachePath = withr::local_tempdir(), reproducible.useMemoise = FALSE)
-  seen <- character()
-  testthat::local_mocked_bindings(
-    prepInputs = function(..., url = NULL) {
-      seen <<- c(seen, url)
-      terra::rast(nrows = 2, ncols = 2, vals = 50)
-    }
-  )
-  dPath <- withr::local_tempdir()
-  mine <- c(V1 = "https://example.invalid/my_age_v1.tif", V2 = "https://example.invalid/my_age_v2.tif")
-  for (v in c("V1", "V2")) {
-    suppressMessages(prepInputsStandAgeMap(dataSource = "SCANFI", dataYear = 2020, dataVersion = v,
-                                           ageURL = mine[[v]], destinationPath = dPath, fireURL = NA))
-  }
-  expect_equal(seen, unname(mine))
 })
 
 test_that("access errors name the mirror when it failed, Google Drive when Drive did", {

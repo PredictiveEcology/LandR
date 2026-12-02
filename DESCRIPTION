@@ -9,7 +9,7 @@ URL:
     https://landr.predictiveecology.org,
     https://github.com/PredictiveEcology/LandR
 Date: 2026-10-20
-Version: 1.2.0.9069
+Version: 1.2.0.9070
 Authors@R: c(
     person("Eliot J B", "McIntire", email = "eliot.mcintire@nrcan-rncan.gc.ca",
            role = c("aut", "cre"), comment = c(ORCID = "0000-0002-6914-8316")),
@@ -28,6 +28,7 @@ Depends:
 Imports:
     cli,
     data.table,
+    forestInputs (>= 0.0.1),
     Formula,
     fpCompare,
     ggplot2,
@@ -96,6 +97,7 @@ Suggests:
 Remotes:
     CeresBarros/biomod2@dev_currentCeres,
     RNCan/BioSimClient_R,
+    PredictiveEcology/forestInputs@development,
     PredictiveEcology/map@development,
     PredictiveEcology/pemisc@development,
     PredictiveEcology/reproducible@development,
@@ -120,12 +122,12 @@ Collate:
     'cohorts.R'
     'convertUnwantedLCC2.R'
     'dem.R'
-    'disturbanceYear.R'
     'disturbances.R'
     'driveFallback.R'
     'ecoregions.R'
     'ecozones.R'
     'fireSeverity.R'
+    'forestInputs.R'
     'forestLand.R'
     'imports.R'
     'lccMapGenerator.R'
