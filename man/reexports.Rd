@@ -9,6 +9,7 @@
 \alias{prepInputsFireYear}
 \alias{prepInputsStandAgeMap}
 \alias{replaceAgeInFires}
+\alias{scanfiUrlRemap}
 \title{Objects exported from other packages}
 \keyword{internal}
 \description{
@@ -16,6 +17,6 @@ These objects are imported from other packages. Follow the links
 below to see their documentation.
 
 \describe{
-  \item{forestInputs}{\code{\link[forestInputs:disturbancesByYear]{disturbancesByYear()}}, \code{\link[forestInputs:lastDisturbanceYear]{lastDisturbanceYear()}}, \code{\link[forestInputs:prepInputsDisturbanceYear]{prepInputsDisturbanceYear()}}, \code{\link[forestInputs:prepInputsFireYear]{prepInputsFireYear()}}, \code{\link[forestInputs:prepInputsStandAgeMap]{prepInputsStandAgeMap()}}, \code{\link[forestInputs:replaceAgeInFires]{replaceAgeInFires()}}}
+  \item{forestInputs}{\code{\link[forestInputs:disturbancesByYear]{disturbancesByYear()}}, \code{\link[forestInputs:lastDisturbanceYear]{lastDisturbanceYear()}}, \code{\link[forestInputs:prepInputsDisturbanceYear]{prepInputsDisturbanceYear()}}, \code{\link[forestInputs:prepInputsFireYear]{prepInputsFireYear()}}, \code{\link[forestInputs:prepInputsStandAgeMap]{prepInputsStandAgeMap()}}, \code{\link[forestInputs:replaceAgeInFires]{replaceAgeInFires()}}, \code{\link[forestInputs:scanfiUrlRemap]{scanfiUrlRemap()}}}
 }}
 

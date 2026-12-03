@@ -28,7 +28,7 @@ Depends:
 Imports:
     cli,
     data.table,
-    forestInputs (>= 0.0.1),
+    forestInputs (>= 0.0.1.9001),
     Formula,
     fpCompare,
     ggplot2,

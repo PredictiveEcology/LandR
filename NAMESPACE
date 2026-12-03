@@ -241,7 +241,8 @@ importFrom(forestInputs,
   prepInputsDisturbanceYear,
   prepInputsFireYear,
   prepInputsStandAgeMap,
-  replaceAgeInFires
+  replaceAgeInFires,
+  scanfiUrlRemap
 )
 importFrom(fpCompare,
   "%<<%",

@@ -31,7 +31,7 @@ test_that("an unrelated URL is left alone", {
 })
 
 test_that("every manifest url is on the current arbutus host", {
-  m <- utils::read.csv(system.file("extdata", "arbutus_manifest_SCANFI_v2.csv", package = "LandR"),
+  m <- utils::read.csv(system.file("extdata", "arbutus_manifest_SCANFI_v2.csv", package = "forestInputs"),
                        stringsAsFactors = FALSE)
   expect_true(all(startsWith(m$url, "https://object-arbutus.alliancecan.ca/")))
   expect_false(any(grepl("cloud.computecanada.ca", m$url, fixed = TRUE)))
@@ -65,6 +65,20 @@ test_that("a remap the user set always wins", {
 test_that("the default remap can be switched off", {
   withr::local_options(list(reproducible.urlRemap = NULL, LandR.scanfiMirror = FALSE))
   expect_null(.withScanfiRemap(getOption("reproducible.urlRemap")))
+})
+
+## One option for both packages: forestInputs' option switched the stand age reads only, and
+## LandR's other SCANFI readers kept using the mirror
+test_that("forestInputs.scanfiMirror switches LandR's SCANFI readers too", {
+  withr::local_options(list(reproducible.urlRemap = NULL, LandR.scanfiMirror = TRUE,
+                            forestInputs.scanfiMirror = FALSE))
+  expect_null(.withScanfiRemap(getOption("reproducible.urlRemap")))
+  expect_identical(.scanfiMirrorOn(), forestInputs:::.scanfiMirrorOn())
+})
+
+test_that("LandR's scanfiUrlRemap() is forestInputs' (one manifest)", {
+  expect_identical(LandR::scanfiUrlRemap, forestInputs::scanfiUrlRemap)
+  expect_false(nzchar(system.file("extdata", "arbutus_manifest_SCANFI_v2.csv", package = "LandR")))
 })
 
 test_that("the forest-land land cover reads run under the default remap too", {

@@ -3,7 +3,7 @@
 ## names, so `LandR::prepInputsStandAgeMap()` and the rest keep working.
 
 #' @importFrom forestInputs disturbancesByYear lastDisturbanceYear prepInputsDisturbanceYear
-#' @importFrom forestInputs prepInputsFireYear prepInputsStandAgeMap replaceAgeInFires
+#' @importFrom forestInputs prepInputsFireYear prepInputsStandAgeMap replaceAgeInFires scanfiUrlRemap
 #' @export
 forestInputs::disturbancesByYear
 
@@ -21,3 +21,6 @@ forestInputs::prepInputsStandAgeMap
 
 #' @export
 forestInputs::replaceAgeInFires
+
+#' @export
+forestInputs::scanfiUrlRemap
