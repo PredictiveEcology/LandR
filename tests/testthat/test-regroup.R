@@ -1,7 +1,8 @@
 ## updateCohortData()'s wholesale re-grouping, calcSiteShade() and rmMissingCohorts() were made faster
 ## without changing a result: the same cohortData (rows in the same order, same columns), the same
 ## pixelGroup numbers on the map, the same RNG state. The expected values are what the code before the
-## change returned on the inputs in helper-regroup.R.
+## change returned on the inputs in helper-regroup.R, except that rmMissingCohorts() now empties (0) the pixels
+## it used to set to NA.
 
 expected <- readRDS(test_path("fixtures", "regroup-expected.rds"))
 got <- regroupRun()

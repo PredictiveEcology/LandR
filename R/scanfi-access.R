@@ -48,11 +48,11 @@
   mirrorWay <- if (identical(dataVersion, "V2")) {
     if (!is.null(getOption("reproducible.urlRemap"))) {
       paste0(
-        "check that your reproducible.urlRemap covers this file; LandR's list of mirrored ",
-        "SCANFI files is system.file(\"extdata\", \"arbutus_manifest_SCANFI_v2.csv\", package = \"LandR\")"
+        "check that your reproducible.urlRemap covers this file; the list of mirrored ",
+        "SCANFI files is system.file(\"extdata\", \"arbutus_manifest_SCANFI_v2.csv\", package = \"forestInputs\")"
       )
-    } else if (!isTRUE(getOption("LandR.scanfiMirror", TRUE))) {
-      "set options(LandR.scanfiMirror = TRUE) to use the public SCANFI mirror"
+    } else if (!.scanfiMirrorOn()) {
+      "set options(forestInputs.scanfiMirror = TRUE) to use the public SCANFI mirror"
     }
   }
   ways <- if (offline) {

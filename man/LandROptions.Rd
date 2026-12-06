@@ -67,7 +67,8 @@ and \code{\link[=vegTypeGenerator]{vegTypeGenerator()}} with \code{mixedType = 2
 Default: \code{TRUE}. When no \code{reproducible.urlRemap} is set, LandR fetches SCANFI from the
 PredictiveEcology arbutus mirror instead of Google Drive for the length of each SCANFI
 download, so the ids that 404 for anonymous users resolve and no login is needed; see
-\code{\link[=scanfiUrlRemap]{scanfiUrlRemap()}}.
+\code{\link[=scanfiUrlRemap]{scanfiUrlRemap()}}. \code{forestInputs.scanfiMirror}, when set, takes precedence; it switches
+the mirror for LandR and forestInputs alike.
 }
 \item{\code{verbose}}{
 Default: \code{1}. The default \code{verbose} argument of functions that report their progress,

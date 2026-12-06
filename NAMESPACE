@@ -236,6 +236,15 @@ importFrom(data.table,
   setnames,
   setorderv
 )
+importFrom(forestInputs,
+  disturbancesByYear,
+  lastDisturbanceYear,
+  prepInputsDisturbanceYear,
+  prepInputsFireYear,
+  prepInputsStandAgeMap,
+  replaceAgeInFires,
+  scanfiUrlRemap
+)
 importFrom(fpCompare,
   "%<<%",
   "%<=%",
