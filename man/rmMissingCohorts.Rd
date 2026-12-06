@@ -27,7 +27,8 @@ Default: \code{getOption("LandR.assertions", TRUE)}.}
 }
 \value{
 A \code{list} with 2 \code{data.table} objects, \code{cohortData} and \code{pixelGroupMap},
-each updated based on missing \code{pixelGroups} in the other.
+each updated based on missing \code{pixelGroups} in the other. A pixel whose \code{pixelGroup} has no
+cohorts left becomes \code{0} (empty, still on the landscape), not \code{NA}.
 }
 \description{
 Remove missing cohorts from \code{cohortData} based on \code{pixelGroupMap}
