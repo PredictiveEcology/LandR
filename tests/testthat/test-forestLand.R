@@ -70,6 +70,21 @@ test_that(".applyForestLand(): water, snow/ice and 0 stay themselves on forest l
   expect_identical(as.vector(terra::values(out)), c(20, 31, 0, 240, 240, 240))
 })
 
+test_that(".applyForestLand(): SCANFI v3 burn scars (60) become the disturbed code everywhere", {
+  ## a burn scar is disturbed land; kept as 60 it would become a class with its own parameters
+  notForest <- forestLandMask(faoRas = lccRas(rep(0, 6)))
+  out <- as.vector(terra::values(
+    .applyForestLand(lccRas(c(60, 50, 60, 210, 20, NA)), notForest, disturbedCode = 240)))
+  expect_identical(out[1:5], c(240, 50, 240, 210, 20))
+  expect_true(is.na(out[6]))
+
+  ## also when convertibleClasses leaves 60 out
+  forest <- forestLandMask(faoRas = lccRas(rep(1, 6)))
+  out <- .applyForestLand(lccRas(c(60, 50, 60, 210, 20, 33)), forest,
+                          convertibleClasses = 50, disturbedCode = 240)
+  expect_identical(as.vector(terra::values(out)), c(240, 240, 240, 210, 20, 33))
+})
+
 test_that(".applyForestLand(): treed pixels keep their class, and NAs stay unset", {
   mask <- forestLandMask(faoRas = lccRas(rep(1, 6)))
   out <- .applyForestLand(lccRas(c(210, 220, 230, 81, 50, NA)), mask, disturbedCode = 240)

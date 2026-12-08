@@ -11,6 +11,11 @@
 ## trees. Rock and barren land (30, 32, 33) stay eligible: a severe fire can expose them.
 .neverForestLandClasses <- c(0L, 20L, 31L)
 
+## SCANFI v3 burn scars (see scanfiV3ToCanadaLCC). A burn scar is disturbed land, the same thing
+## `disturbedCode` stands for, so it always becomes `disturbedCode`, forest land or not. Kept as 60
+## it would reach Biomass_borealDataPrep and fireSense as a class of its own and be given parameters.
+.burnScarClass <- 60L
+
 #' Is a pixel forest land?
 #'
 #' Forest land is a land *use*: ground that grows trees, including ground that has none
@@ -63,6 +68,8 @@ forestLandMask <- function(lccList = list(), faoRas = NULL,
 #' urban and road) are never relabelled (`keepClasses`): a treed year elsewhere in the record,
 #' or an FAO forest code, does not make a lake, a glacier, a town or a road into forest
 #' without trees. Pass `convertibleClasses` to narrow the set further for a given study area.
+#' SCANFI v3 burn scars (60) always become `disturbedCode`, on forest land or not, and
+#' whatever `convertibleClasses` says: a burn scar is disturbed land, not a class of its own.
 #'
 #' @param lcc A land-cover `SpatRaster` for the year being prepared.
 #' @param forestLand A mask from [forestLandMask()], aligned with `lcc`.
@@ -89,8 +96,9 @@ forestLandMask <- function(lccList = list(), faoRas = NULL,
   if (is.null(filename)) {
     filename <- tempfile(fileext = ".tif")
   }
+  isBurnScar <- .naTo0(lcc == .burnScarClass)
   terra::ifel(
-    forestLand & isConvertible,
+    (forestLand & isConvertible) | isBurnScar,
     disturbedCode,
     lcc,
     overwrite = TRUE,

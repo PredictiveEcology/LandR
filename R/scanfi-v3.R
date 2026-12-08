@@ -24,8 +24,8 @@
 #' `fireSenseUtils` use elsewhere (the same codes NTEMS and SCANFI V2 use). Code 4, burn
 #' scars, has no Canada LCC equivalent -- it is not shrubland, and collapsing it into 50
 #' would blur a recent burn with land that has always been shrubby -- so it keeps its own
-#' code, 60, which [.applyForestLand()] still relabels to `disturbedCode` (240) wherever the
-#' pixel is forest land. Cropland, urban and road (17-19) have no analogue in the
+#' code, 60, which [.applyForestLand()] always relabels to `disturbedCode` (240), whether or
+#' not the pixel is forest land. Cropland, urban and road (17-19) have no analogue in the
 #' 20-230 Canada LCC scheme used here and are mapped to 0 (no data), matching how V2 and
 #' NTEMS handle land uses outside that scheme. Code 255 (the source's NoData value) maps
 #' to `NA`.
