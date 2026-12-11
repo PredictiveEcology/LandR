@@ -306,7 +306,7 @@ prepSpeciesLayers_KNN <- function(
   }
 
   if (is.null(url)) {
-    url <- forestInputs::.input("knn_species", year = year)
+    url <- forestInputs::inputsUrl("knn_species", year = year)
   }
 
   shared_drive_url <- NULL

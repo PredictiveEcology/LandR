@@ -95,8 +95,8 @@ test_that("no R file or help page of LandR names NRCan's old FTP host, which sto
 })
 
 test_that("the kNN and Canada land cover sources are forestInputs', on the new host", {
-  expect_match(forestInputs::.input("knn_species", year = 2011), "^https://download-telecharger.services.geo.ca/")
-  expect_match(forestInputs::.input("knn_biomass", year = 2001), "^https://download-telecharger.services.geo.ca/")
+  expect_match(forestInputs::inputsUrl("knn_species", year = 2011), "^https://download-telecharger.services.geo.ca/")
+  expect_match(forestInputs::inputsUrl("knn_biomass", year = 2001), "^https://download-telecharger.services.geo.ca/")
   expect_identical(LandR::prepInputsLCC, forestInputs::prepInputsLCC)
 })
 
@@ -109,6 +109,6 @@ test_that("prepRawBiomassMap(dataSource = 'KNN') downloads with the browser user
     terra::rast(nrows = 2, ncols = 2, vals = 1:4)
   })
   prepRawBiomassMap(dataSource = "KNN", dataYear = "2011", destinationPath = withr::local_tempdir())
-  expect_identical(got$url, forestInputs::.input("knn_biomass", year = 2011))
+  expect_identical(got$url, forestInputs::inputsUrl("knn_biomass", year = 2011))
   expect_match(got$ua, "Mozilla/5.0")
 })

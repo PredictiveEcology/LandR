@@ -414,7 +414,7 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
   if (is.null(Args$url)) {
     if (dataSource == "KNN") {
       if (dataYear %in% c("2001", "2011")) {
-        Args$url <- forestInputs::.input("knn_biomass", year = dataYear)
+        Args$url <- forestInputs::inputsUrl("knn_biomass", year = dataYear)
       } else {
         stop("KNN data is available for 2001 or 2011 only")
       }

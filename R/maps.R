@@ -945,7 +945,7 @@ loadkNNSpeciesLayers <- function(
   }
 
   if (is.null(url)) {
-    url <- forestInputs::.input("knn_species", year = 2011)
+    url <- forestInputs::inputsUrl("knn_species", year = 2011)
   }
 
   ## get all online file names; ping the website first (with the browser user agent NRCan's host needs)
