@@ -376,6 +376,8 @@ prepInputs_SCANFI_LCC_FAO <- function(
   dots$method <- resampleMethod
   dots$writeTo <- newFilename
   lcc <- if (dataVersion == "V3") {
+    ## the year's url and targetFile come from forestInputs; a caller's would clash with them
+    dots$url <- dots$targetFile <- NULL
     do.call(forestInputs::prepInputsSCANFIv3LCC, c(list(year = year), dots))
   } else {
     lccSource <- .scanfiLCCFAOSource(year, dataVersion)
