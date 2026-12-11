@@ -413,18 +413,8 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
   }
   if (is.null(Args$url)) {
     if (dataSource == "KNN") {
-      if (dataYear == "2011") {
-        Args$url <- paste0(
-          "http://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-          "canada-forests-attributes_attributs-forests-canada/2011-attributes_attributs-2011/",
-          "NFI_MODIS250m_2011_kNN_Structure_Biomass_TotalLiveAboveGround_v1.tif"
-        )
-      } else if (dataYear == "2001") {
-        Args$url <- paste0(
-          "http://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-          "canada-forests-attributes_attributs-forests-canada/2001-attributes_attributs-2001/",
-          "NFI_MODIS250m_2001_kNN_Structure_Biomass_TotalLiveAboveGround_v1.tif"
-        )
+      if (dataYear %in% c("2001", "2011")) {
+        Args$url <- forestInputs::.input("knn_biomass", year = dataYear)
       } else {
         stop("KNN data is available for 2001 or 2011 only")
       }
@@ -500,7 +490,9 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
     Args2$quick <- c("writeTo")
   }
 
-  rawBiomassMap <- .withSCANFIAccess(
+  ## NRCan's host refuses the kNN layer without a browser user agent
+  withUA <- if (identical(dataSource, "KNN")) forestInputs::withBrowserUserAgent else identity
+  rawBiomassMap <- withUA(.withSCANFIAccess(
     do.call(prepInputs, args = Args) |>
       Cache(quick = Args2$quick, .functionName = "prepInputsRawBiomassMap", omitArgs = Args2$omitArgs),
     what = "the SCANFI biomass map",
@@ -510,7 +502,7 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
     url = Args$url,
     alternatives = c("KNN", "NTEMS"),
     enabled = identical(dataSource, "SCANFI")
-  )
+  ))
 
   return(rawBiomassMap)
 }

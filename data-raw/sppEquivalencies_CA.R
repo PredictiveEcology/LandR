@@ -12,7 +12,7 @@ if (FALSE) { ## run this manually
 
   fileURLs2001 <- getURL(
     paste0(
-      "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+      "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
       "canada-forests-attributes_attributs-forests-canada/",
       "2001-attributes_attributs-2001/"
     ),
@@ -23,7 +23,7 @@ if (FALSE) { ## run this manually
 
   fileURLs2011 <- getURL(
     paste0(
-      "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+      "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
       "canada-forests-attributes_attributs-forests-canada/",
       "2011-attributes_attributs-2011/"
     ),

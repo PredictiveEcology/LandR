@@ -297,8 +297,6 @@ prepSpeciesLayers_KNN <- function(
     thresh = 10,
     ...
 ) {
-  stopifnot(requireNamespace("RCurl", quietly = TRUE))
-
   dots <- list(...)
 
   if ("year" %in% names(dots)) {
@@ -308,20 +306,13 @@ prepSpeciesLayers_KNN <- function(
   }
 
   if (is.null(url)) {
-    url <- paste0(
-      "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-      "canada-forests-attributes_attributs-forests-canada/",
-      year,
-      "-attributes_attributs-",
-      year,
-      "/"
-    )
+    url <- forestInputs::.input("knn_species", year = year)
   }
 
   shared_drive_url <- NULL
   ## A Drive source is used directly; see .isGoogleDriveUrl(). Anything else is
   ## pinged, and the Drive copy used if it cannot be reached.
-  if (!.isGoogleDriveUrl(url) && !RCurl::url.exists(url)) {
+  if (!.isGoogleDriveUrl(url) && is.null(forestInputs::urlFileNames(url))) {
     if (requireNamespace("googledrive", quietly = TRUE)) {
       driveFolder <- paste0("kNNForestAttributes_", year)
       shared_drive_url <- "https://drive.google.com/drive/folders/0AJE09VklbHOuUk9PVA"

@@ -1,7 +1,7 @@
 ## TEMPORARY to deal with intermittent NFI server SSL issue
 .sslVerify <- local({
   tryURL <- paste0(
-    "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+    "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
     "canada-forests-attributes_attributs-forests-canada/2001",
     "-attributes_attributs-2001/"
   )
@@ -44,7 +44,7 @@ testthat::test_that("test download kNN SpeciesLayers with kNN website - all spec
         studyArea = SA,
         year = 2001,
         url = paste0(
-          "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+          "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
           "canada-forests-attributes_attributs-forests-canada/",
           "2001-attributes_attributs-2001/"
         ),
@@ -76,7 +76,7 @@ testthat::test_that("test download kNN SpeciesLayers with kNN website - all spec
         studyArea = SA,
         year = 2011,
         url = paste0(
-          "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+          "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
           "canada-forests-attributes_attributs-forests-canada/",
           "2011-attributes_attributs-2011/"
         ),
@@ -127,7 +127,7 @@ testthat::test_that("test download kNN SpeciesLayers with kNN website - three sp
       studyArea = SA,
       year = 2001,
       url = paste0(
-        "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+        "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
         "canada-forests-attributes_attributs-forests-canada/",
         "2001-attributes_attributs-2001/"
       ),
@@ -149,7 +149,7 @@ testthat::test_that("test download kNN SpeciesLayers with kNN website - three sp
       studyArea = SA,
       year = 2011,
       url = paste0(
-        "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+        "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
         "canada-forests-attributes_attributs-forests-canada/",
         "2011-attributes_attributs-2011/"
       ),

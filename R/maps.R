@@ -132,101 +132,6 @@ defineFlammable <- function(
   rstFlammable
 }
 
-#' Simple `prepInputs` for Canadian LCC data
-#'
-#' A wrapper around `prepInputs` for the Canadian Land Cover Classification product(s).
-#'
-#' @note As of May 2021, NRCAN no longer provides/hosts the LCC2005 data.
-#' A privately hosted version of the data is available to maintain backwards compatibility,
-#' but new users/projects should use the 2010 (or newer) data.
-#'
-#' @inheritParams reproducible::cropTo
-#' @inheritParams reproducible::postProcess
-#' @inheritParams reproducible::prepInputs
-#'
-#' @param year Numeric, either 2010 or 2015. See note re: backwards compatibility for 2005.
-#' @param method passed to [terra::intersect] or [raster::intersect],
-#'   and [reproducible::prepInputs]
-#' @param writeTo passed to [reproducible::prepInputs]
-#'
-#' @export
-prepInputsLCC <- function(
-  year = 2010,
-  destinationPath = asPath("."),
-  method = c("ngb", "near"),
-  writeTo = NULL,
-  ...
-) {
-  dots <- list(...)
-
-  if (is.null(writeTo) && !is.null(dots$filename2)) {
-    writeTo <- dots$filename2
-  }
-
-  if (is.null(dots$url)) {
-    if (identical(as.integer(year), 2005L)) {
-      ## May 2021: LCC2005 data no longer being hosted by NRCAN
-      # url <- paste0("ftp://ftp.ccrs.nrcan.gc.ca/ad/NLCCLandCover/",
-      #               "LandcoverCanada2005_250m/LandCoverOfCanada2005_V1_4.zip")
-      url <- "https://drive.google.com/file/d/1g9jr0VrQxqxGjZ4ckF6ZkSMP-zuYzHQC/"
-
-      filename <- asPath("LCC2005_V1_4a.tif")
-      archive <- asPath("LandCoverOfCanada2005_V1_4.zip")
-    } else if (identical(as.integer(year), 2010L)) {
-      url <- paste0(
-        "https://ftp.maps.canada.ca/pub/nrcan_rncan/",
-        "Land-cover_Couverture-du-sol/canada-landcover_canada-couverture-du-sol/",
-        "CanadaLandcover2010.zip"
-      )
-      filename <- asPath("CAN_LC_2010_CAL.tif")
-      archive <- asPath("CanadaLandcover2010.zip")
-    } else if (identical(as.integer(year), 2015L)) {
-      url <- paste0(
-        "https://ftp.maps.canada.ca/pub/nrcan_rncan/",
-        "Land-cover_Couverture-du-sol/canada-landcover_canada-couverture-du-sol/",
-        "CanadaLandcover2015.zip"
-      )
-      filename <- asPath("CAN_LC_2015_CAL.tif")
-      archive <- asPath("CanadaLandcover2015.zip")
-    } else {
-      stop("Other LCC covers don't exist yet.")
-    }
-    dots$url <- url
-    dots$targetFile <- filename
-    dots$archive <- archive
-  } else {
-    ## try to guess targetFile/archive if not passed
-    urlFile <- basename(dots$url)
-    if (grepl("\\.zip$", urlFile) && is.null(dots$archive)) {
-      dots$archive <- urlFile
-    } else {
-      if (is.null(dots$targetFile)) {
-        dots$targetFile <- urlFile
-      }
-    }
-  }
-
-  if (identical(eval(parse(text = getOption("reproducible.rasterRead"))), terra::rast)) {
-    method <- intersect("near", method)
-  } else {
-    method <- intersect("ngb", method)
-  }
-
-  fullArgs <- append(
-    dots,
-    list(
-      destinationPath = asPath(destinationPath),
-      method = method,
-      datatype = "INT2U",
-      writeTo = writeTo
-    )
-  )
-
-  out <- do.call(prepInputs, fullArgs)
-  out[] <- as.integer(as.vector(values(out)))
-  out
-}
-
 #' Convert SCANFI Landcover layers from 1-8 codes to typical Canada LCC codes (0-230)
 #'
 #' This function has been run previously to create layers with the correct codes which
@@ -353,16 +258,12 @@ convert_SCANFI_LCC_codes <- function(year = 2000, dataVersion = "V2", writeTo = 
 #' Where one year of SCANFI land cover, in Canada LCC class codes, comes from
 #'
 #' @param year A year the given `dataVersion` publishes.
-#' @param dataVersion "V1" or "V2".
+#' @param dataVersion "V1" or "V2" (V3 is read by [forestInputs::prepInputsSCANFIv3LCC()]).
 #'
 #' @return A list with `url` and `targetFile`.
 #'
 #' @keywords internal
 .scanfiLCCFAOSource <- function(year, dataVersion = "V2") {
-  if (dataVersion == "V3") {
-    url <- .scanfiV3Url(year)
-    return(list(url = url, targetFile = basename(url)))
-  }
   ids <- if (dataVersion == "V1") {
     c("2000" = "1zqzTSDk9mtyRhcQuMsRMK2WDwkuk24kt",
       "2010" = "1q1LOewgbanVUAySCyJqjc8VcSl4958TP",
@@ -395,11 +296,11 @@ convert_SCANFI_LCC_codes <- function(year = 2000, dataVersion = "V2", writeTo = 
 #' [.applyForestLand()] which pixels are relabelled.
 #'
 #' @param year data year for SCANFI landcover data. `r .scanfi_v1_years` possible for V1.
-#'    `r .scanfi_v2_years` possible for V2. `r min(.scanfi_v3_years)`-`r max(.scanfi_v3_years)`
+#'    `r .scanfi_v2_years` possible for V2. `r min(forestInputs::scanfiV3Years)`-`r max(forestInputs::scanfiV3Years)`
 #'    (every year) possible for V3.
 #' @param dataVersion Character. SCANFI product version for data. Default is currently "V2".
-#'    "V1" also available. "V3" reads land cover directly from NRCan's https COG server and
-#'    applies [scanfiV3ToCanadaLCC]; use it for non-forest land cover only -- species,
+#'    "V1" also available. "V3" reads land cover directly from NRCan's https COG server
+#'    ([forestInputs::prepInputsSCANFIv3LCC()]) and applies [forestInputs::scanfiV3ToCanadaLCC]; use it for non-forest land cover only -- species,
 #'    biomass and age layers are still V2 (`loadSCANFISpeciesLayers()`,
 #'    `prepInputs_SCANFI_structure()`).
 #' @param disturbedCode value assigned to pixels that are forest land but not treed in `year`
@@ -438,7 +339,7 @@ prepInputs_SCANFI_LCC_FAO <- function(
       stop("SCANFI V2 Landcover does not exist for this year")
     }
   } else if (dataVersion == "V3") {
-    if (!(year %in% .scanfi_v3_years)) {
+    if (!(year %in% forestInputs::scanfiV3Years)) {
       stop("SCANFI V3 Landcover does not exist for this year")
     }
   }
@@ -469,22 +370,17 @@ prepInputs_SCANFI_LCC_FAO <- function(
   ## 50 = shrubs; 100 = herbs; 210 = coniferous; 220 = broadleaf; 230 = mixedwood.
   ## SCANFI has no wetland classes: 80/81 are added later from the wetland inventory (wetlandToLCC()).
   ## Below, forest land that is not treed in `year` is recoded to `disturbedCode` (default 240).
-  ## SCANFI v3 (see scanfiV3ToCanadaLCC) is published as one Cloud-Optimized GeoTIFF per year in
+  ## SCANFI v3 (see forestInputs::scanfiV3ToCanadaLCC) is published as one Cloud-Optimized GeoTIFF per year in
   ## its own 20-class legend. prepInputs() reads just the study-area window of it (its COG path,
   ## see reproducible::prepInputsCOG()), and the v3 codes are then recoded to Canada LCC codes.
-  lccSource <- .scanfiLCCFAOSource(year, dataVersion)
-
-  ## fix dots
-  dots$url <- lccSource$url
-  dots$targetFile <- lccSource$targetFile
   dots$method <- resampleMethod
   dots$writeTo <- newFilename
-  # digs <- .robustDigest(dots)
   lcc <- if (dataVersion == "V3") {
-    .withSCANFIv3Access(do.call(prepInputs, dots), what = "the SCANFI land cover map",
-                        dataYear = year) |>
-      .applySCANFIv3Crosswalk()
+    do.call(forestInputs::prepInputsSCANFIv3LCC, c(list(year = year), dots))
   } else {
+    lccSource <- .scanfiLCCFAOSource(year, dataVersion)
+    dots$url <- lccSource$url
+    dots$targetFile <- lccSource$targetFile
     .withSCANFIAccess(
       do.call(prepInputs, dots),
       what = "the SCANFI land cover map",
@@ -517,7 +413,7 @@ prepInputs_SCANFI_LCC_FAO <- function(
       if (dataVersion == "V1") {
         .scanfi_v1_years
       } else if (dataVersion == "V3") {
-        .scanfi_v3_years
+        forestInputs::scanfiV3Years
       } else {
         .scanfi_v2_years
       }
@@ -529,10 +425,16 @@ prepInputs_SCANFI_LCC_FAO <- function(
     forestLandYears = setdiff(forestLandYears, year), ## `year` itself adds nothing
     faoYear = faoYear,
     lccFor = function(y) {
+      if (dataVersion == "V3") {
+        return(forestInputs::prepInputsSCANFIv3LCC(
+          year = y, method = resampleMethod, destinationPath = dots$destinationPath,
+          to = lcc, maskTo = NA ## aligned, not masked: see .forestLandFor()
+        ))
+      }
       src <- .scanfiLCCFAOSource(y, dataVersion)
       ## through .withSCANFIAccess(), like the `year` land cover above: LandR's SCANFI remap is
       ## applied per download, so a read outside it would ask Google Drive for the restricted file
-      out <- .withSCANFIAccess(
+      .withSCANFIAccess(
         prepInputs(
           url = src$url, targetFile = src$targetFile,
           method = resampleMethod, destinationPath = dots$destinationPath,
@@ -541,10 +443,8 @@ prepInputs_SCANFI_LCC_FAO <- function(
         what = "the SCANFI land cover map used for forest land",
         dataYear = y,
         dataVersion = dataVersion,
-        url = src$url,
-        enabled = dataVersion != "V3"
+        url = src$url
       )
-      if (dataVersion == "V3") .applySCANFIv3Crosswalk(out) else out
     },
     lccSource = paste("SCANFI", dataVersion),
     destinationPath = dots$destinationPath,
@@ -987,7 +887,7 @@ vegTypeMapGenerator.data.table <- function(
 #'               Defaults to 10.
 #'
 #' @param url the source url for the data, default is KNN 2011 dataset
-#' (<https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/canada-forests-attributes_attributs-forests-canada/2011-attributes_attributs-2011/>)
+#' (the `knn_species` row of [forestInputs::inputsTable()])
 #'
 #' @param ... Additional arguments passed to [reproducible::Cache()]
 #'            and [equivalentName()]. Also valid: `outputPath`, and `studyAreaName`.
@@ -1007,15 +907,6 @@ loadkNNSpeciesLayers <- function(
   url = NULL,
   ...
 ) {
-  rcurl <- requireNamespace("RCurl", quietly = TRUE)
-  xml <- requireNamespace("XML", quietly = TRUE)
-  if (!rcurl || !xml) {
-    stop(
-      "Suggested packages 'RCurl' and 'XML' required to download kNN species layers.\n",
-      "Install using `install.packages(c('RCurl', 'XML'))`."
-    )
-  }
-
   dots <- list(...)
   oPath <- if (!is.null(dots$outputPath)) dots$outputPath else dPath
 
@@ -1052,18 +943,14 @@ loadkNNSpeciesLayers <- function(
   }
 
   if (is.null(url)) {
-    url <- paste0(
-      "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-      "canada-forests-attributes_attributs-forests-canada/2011-",
-      "attributes_attributs-2011/"
-    )
+    url <- forestInputs::.input("knn_species", year = 2011)
   }
 
-  ## get all online file names
-  if (suppressWarnings(RCurl::url.exists(url))) {
-    ## ping the website first
-    ## is it a google drive url?
-    if (grepl("drive.google.com", url)) {
+  ## get all online file names; ping the website first (with the browser user agent NRCan's host needs)
+  isDrive <- grepl("drive.google.com", url)
+  webFileNames <- if (!isDrive) forestInputs::urlFileNames(url)
+  if (isDrive || !is.null(webFileNames)) {
+    if (isDrive) {
       if (requireNamespace("googledrive", quietly = TRUE)) {
         fileURLs <- googledrive::with_drive_quiet(googledrive::drive_link(googledrive::drive_ls(
           url,
@@ -1075,10 +962,7 @@ loadkNNSpeciesLayers <- function(
         stop("package 'googledrive' needs to be installed to access google drive files.")
       }
     } else {
-      fileURLs <- suppressWarnings({
-        RCurl::getURL(url, dirlistonly = TRUE, .opts = list(followlocation = TRUE))
-      }) ## WARNING: partial argument match of 'length' to 'length.out'
-      fileNames <- XML::getHTMLLinks(fileURLs)
+      fileNames <- webFileNames
     }
     fileNames <- grep("(Species|SpeciesGroups)_.*\\.tif$", fileNames, value = TRUE)
   } else {
@@ -1202,7 +1086,7 @@ loadkNNSpeciesLayers <- function(
     }
   }
 
-  speciesLayers <- Cache(
+  speciesLayers <- forestInputs::withBrowserUserAgent(Cache(
     Map,
     targetFile = targetFiles,
     writeTo = postProcessedFilenamesWithStudyAreaName,
@@ -1220,7 +1104,7 @@ loadkNNSpeciesLayers <- function(
     .functionName = "prepInputs",
     prepInputs,
     quick = c("targetFile", "writeTo", "destinationPath")
-  )
+  ))
 
   correctOrder <- sapply(unique(kNNnames), function(x) {
     grep(pattern = x, x = targetFiles, value = TRUE)

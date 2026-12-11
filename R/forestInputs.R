@@ -4,6 +4,7 @@
 
 #' @importFrom forestInputs disturbancesByYear lastDisturbanceYear prepInputsDisturbanceYear
 #' @importFrom forestInputs prepInputsFireYear prepInputsStandAgeMap replaceAgeInFires scanfiUrlRemap
+#' @importFrom forestInputs prepInputsLCC scanfiV3ToCanadaLCC
 #' @export
 forestInputs::disturbancesByYear
 
@@ -24,3 +25,11 @@ forestInputs::replaceAgeInFires
 
 #' @export
 forestInputs::scanfiUrlRemap
+
+## The sources of NRCan's land cover and kNN layers moved there too (NRCan's old FTP host stopped answering).
+
+#' @export
+forestInputs::prepInputsLCC
+
+#' @export
+forestInputs::scanfiV3ToCanadaLCC
