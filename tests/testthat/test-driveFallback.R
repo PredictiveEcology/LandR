@@ -18,7 +18,7 @@ fakeDriveLs <- function(names, ids, links) {
 test_that(".isGoogleDriveUrl recognises Drive links and nothing else", {
   expect_true(LandR:::.isGoogleDriveUrl("https://drive.google.com/file/d/15T4HIFeqzwp0TuOuxmYoexuXdLFnCZBi"))
   expect_true(LandR:::.isGoogleDriveUrl("https://drive.google.com/drive/folders/1zuHRIDWIzKyWcvcgG-p3bXA0Rek3xmaQ"))
-  expect_false(LandR:::.isGoogleDriveUrl("https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/x/"))
+  expect_false(LandR:::.isGoogleDriveUrl("https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/x/"))
   expect_false(LandR:::.isGoogleDriveUrl(NULL))
   expect_false(LandR:::.isGoogleDriveUrl(NA_character_))
   expect_false(LandR:::.isGoogleDriveUrl(c("https://drive.google.com/a", "https://drive.google.com/b")))

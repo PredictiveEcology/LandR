@@ -241,9 +241,11 @@ importFrom(forestInputs,
   lastDisturbanceYear,
   prepInputsDisturbanceYear,
   prepInputsFireYear,
+  prepInputsLCC,
   prepInputsStandAgeMap,
   replaceAgeInFires,
-  scanfiUrlRemap
+  scanfiUrlRemap,
+  scanfiV3ToCanadaLCC
 )
 importFrom(fpCompare,
   "%<<%",

@@ -1,5 +1,6 @@
 # LandR (development version)
 
+* NRCan's old host, `ftp.maps.canada.ca`, stopped answering on 2026-12-06. The SCANFI v3 land cover, the Canada land cover (`prepInputsLCC()`) and the kNN species and biomass layers (`loadkNNSpeciesLayers()`, `prepSpeciesLayers_KNN()`, `prepRawBiomassMap(dataSource = "KNN")`) now come from `download-telecharger.services.geo.ca`. Their URLs, the SCANFI v3 reader and its crosswalk `scanfiV3ToCanadaLCC`, and `prepInputsLCC()` moved to forestInputs (>= 0.0.1.9006); LandR still exports `prepInputsLCC()` and `scanfiV3ToCanadaLCC`. The new host answers 403 unless the request carries a browser user agent, which forestInputs sends; `loadkNNSpeciesLayers()` and `prepSpeciesLayers_KNN()` no longer need RCurl and XML. Reading only a window of the SCANFI v3 COGs also needs reproducible >= 3.3.0.9001 (PredictiveEcology/reproducible#714); without it, reproducible falls back to downloading the whole file. Cached calls whose key includes these URLs run again once.
 * `prepInputsDisturbanceYear()`, `disturbancesByYear()`, `lastDisturbanceYear()`, `prepInputsFireYear()`, `prepInputsStandAgeMap()` and `replaceAgeInFires()` moved to the new package forestInputs, which needs only terra, data.table and reproducible, so tools that do not use LandR can share them. LandR re-exports them under the same names, and they give identical results. `prepInputsFireYear()` now rasterizes with terra alone. `scanfiUrlRemap()` and its SCANFI mirror list moved too: LandR re-exports it, and one option, `forestInputs.scanfiMirror` (else `LandR.scanfiMirror`), switches the mirror for every SCANFI reader in both packages. Needs forestInputs 0.0.1.9001, which dates burned stands from `dataYear` when it is after 2023.
 * `prepInputsDisturbanceYear()`'s default (`sources = "all"`) changes. For 1972-1984, Pre-CanLaD v2 (Landsat fire and harvest 1950-1984, 30 m, part of SCANFI v2) decides, as CanLaD does from 1985: at least half the pixel's cells disturbed in one year; NFDB or NBAC polygons alone no longer count. Before 1972 no record does well (against provincial inventory stand origins, every rule found 14% or fewer), so Pre-CanLaD or an NFDB polygon counts. From 1985, NTEMS (UBC/CFS Landsat wildfire and harvest years 1985-2022) counts as well as CanLaD, and NFDB and NBAC polygons of the same year count where neither Landsat record saw the fire (`polygonAgreement = TRUE`). From 1972, NFDB alone never counts. Evidence, ELF 4.3: 3-10 years after a 1972-1984 fire that NFDB and NBAC mapped but Pre-CanLaD did not, SCANFI biomass was 38 t/ha (17 t/ha with Pre-CanLaD; 58 unburned); in 2022, pixels under 1993-2022 NFDB-only polygons had median canopy height 6.7 m (unburned islands), under NFDB-and-NBAC-only polygons 1.3 m. In a held-out test in five ELFs, ages with NTEMS predicted 2022 canopy height better than SCANFI age in all five, and the NFDB-only ages worse in four. New arguments `sources` (any of `"NFDB"`, `"NBAC"`, `"CanLaD"`, `"NTEMS"`, `"PreCanLaD"`, or `"all"`), `ntemsURL`, `ntemsFiles`, `preCanladURL`, `preCanladFiles`, `polygonAgreement`; `sources = c("NFDB", "NBAC", "CanLaD"), polygonAgreement = FALSE` gives the previous rule.
 * `rmMissingCohorts()` sets a pixel whose `pixelGroup` has no cohorts left to `0` (empty), as Biomass_core does when all of a pixelGroup's cohorts die, instead of `NA`. `NA` took the pixel off the landscape for good, so it never received seed again. Any disturbance that removes every cohort of a pixelGroup outside Biomass_core hit this at the next `updateCohortData()`: in a 1986-2024 harvest hindcast with no replanting, 29,588 harvested 240 m pixels were still `NA` in 2024.
@@ -318,7 +319,9 @@
   `options(reproducible.urlRemap = scanfiUrlRemap())` -- only if no remap is set and
   `LandR.scanfiMirror` is `TRUE` (the default). Species folders are remapped too, so listing them
   needs no Google login. A remap you set yourself is never replaced; `scanfiUrlRemap()` is
-  exported so it can be combined with one.
+  exported so it can be combined with one. (Later changed: LandR no longer sets
+  `reproducible.urlRemap` when it loads; the remap applies only during each SCANFI download.
+  See the `.onLoad()` / `reproducible.urlRemap` entry above.)
 
 * new `prepInputs_CWIM()` builds a wetland *site* layer from the Canadian Wetland Inventory Map
   v3A (10 m, national, public cloud-optimised GeoTIFF), reading only the study window. SCANFI's
@@ -353,7 +356,9 @@
   `getOption("NTEMS.mixedwoodProp", getOption("LandR.<which>LeadingProportion", <default>))`
   fallthrough still reaches the inner default. The package-level help now points at
   `LandROptions()` rather than repeating a two-option list that said `LandR.assertions`
-  defaults to `FALSE`, when `.onLoad()` has always set it to `TRUE`.
+  defaults to `FALSE`, when `.onLoad()` has always set it to `TRUE`. (Later changed:
+  `NTEMS.mixedwoodProp` and the `LandR.*LeadingProportion` options were removed; see "Two
+  leading/mixedwood thresholds replace three options" above.)
 
 * `speciesInStudyArea()` also returns `sppEquiv`: the rows of `sppEquivalencies_CA` for the
   species in the study area, without `_Spp` genus entries, only species with LANDIS traits,
@@ -404,6 +409,9 @@
   changes. The two inner defaults differ by history rather than by concept: both are the same
   purity threshold on a biomass-like share, and 0.75 is the NTEMS/EOSD value (Wulder & Nelson
   2003: coniferous or broadleaf at 75% or more of total basal area, mixed wood below that).
+  (Later replaced: these options are gone, and `LandR.mixedwoodProp` and
+  `LandR.leadingSpeciesProp` set the thresholds; see "Two leading/mixedwood thresholds replace
+  three options" above.)
 * **`loadSCANFISpeciesLayers()` and `prepSpeciesLayers_SCANFI()` now take the `*to` family
   (`to`, `cropTo`, `projectTo`, `maskTo`) as formals**, as a first step in retiring
   `rasterToMatch`/`studyArea`. Both still accept the legacy pair -- it arrives through `...`

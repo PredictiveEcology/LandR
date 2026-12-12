@@ -1,38 +1,11 @@
-## SCANFI v3 land cover: crosswalk, synthetic-raster recode, forest-land handling of burn
-## scars, URL construction and access-error messaging. The windowed /vsicurl read itself is
-## network-dependent and skipped offline/non-interactively, like the other SCANFI network
-## tests in this package (see test-prepInputs_SCANFI_structure.R).
+## SCANFI v3 land cover in LandR: forest-land handling of burn scars and the path through
+## forestInputs. The crosswalk, URL and access messages live in forestInputs (tested there). The
+## windowed read itself is network-dependent and skipped offline/non-interactively.
 
-test_that("scanfiV3ToCanadaLCC covers codes 1-20 and 255, exactly once each", {
-  expect_identical(sort(scanfiV3ToCanadaLCC$scanfiV3), sort(c(1:20, 255L)))
-  expect_false(any(duplicated(scanfiV3ToCanadaLCC$scanfiV3)))
-
-  ## burn scars (4) keep their own code, not a Canada LCC code, and stay flammable
-  expect_identical(scanfiV3ToCanadaLCC$lcc[scanfiV3ToCanadaLCC$scanfiV3 == 4], 60)
-  expect_true(is.na(scanfiV3ToCanadaLCC$lcc[scanfiV3ToCanadaLCC$scanfiV3 == 255]))
-
-  ## low and tall shrubs (7, 8) both collapse to the Canada LCC shrub code
-  expect_identical(scanfiV3ToCanadaLCC$lcc[scanfiV3ToCanadaLCC$scanfiV3 %in% c(7, 8)], c(50, 50))
-
-  ## cropland, urban, road (17-19) have no Canada LCC analogue here
-  expect_identical(scanfiV3ToCanadaLCC$lcc[scanfiV3ToCanadaLCC$scanfiV3 %in% 17:19], c(0, 0, 0))
-
+test_that("burn scars (code 60) are not a treed class", {
   ## 60 is not already a treed class, so a burn scar off forest land stays non-forest
   expect_false(60 %in% LandR:::.treedLCCClasses)
-})
-
-test_that(".applySCANFIv3Crosswalk() recodes a synthetic v3 raster to Canada LCC codes", {
-  r <- terra::rast(nrows = 1, ncols = 21, xmin = 0, xmax = 21000, ymin = 0, ymax = 1000,
-                   crs = "EPSG:3979")
-  terra::values(r) <- c(1:20, 255L)
-
-  out <- LandR:::.applySCANFIv3Crosswalk(r)
-
-  expect_identical(
-    as.vector(terra::values(out)),
-    c(20, 30, 33, 60, 40, 100, 50, 50, 220, 230,
-      210, 210, 210, 210, 210, 210, 0, 0, 0, 31, NA)
-  )
+  expect_identical(scanfiV3ToCanadaLCC$lcc[scanfiV3ToCanadaLCC$scanfiV3 == 4], 60)
 })
 
 test_that("burn scars become the disturbed code on forest land but stay 60 off it", {
@@ -50,79 +23,11 @@ test_that("burn scars become the disturbed code on forest land but stay 60 off i
   expect_identical(as.vector(terra::values(out)), c(240, 60))
 })
 
-test_that(".scanfiV3Url() builds the year's COG url and rejects years v3 doesn't publish", {
-  expect_identical(
-    LandR:::.scanfiV3Url(2020),
-    paste0(
-      "https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-      "SCANFI/v3/cog_SCANFI_landcover_2020_v3_20260528.tif"
-    )
-  )
-  expect_error(LandR:::.scanfiV3Url(1900), "does not exist")
-})
-
 test_that("prepInputs_SCANFI_LCC_FAO() rejects a year V3 does not publish", {
   expect_error(
     prepInputs_SCANFI_LCC_FAO(year = 1900, dataVersion = "V3"),
     "does not exist"
   )
-})
-
-test_that(".isSCANFIv3AccessError() recognizes https access failures but not other errors", {
-  expect_true(LandR:::.isSCANFIv3AccessError(simpleError("HTTP response code said 403")))
-  expect_true(LandR:::.isSCANFIv3AccessError(simpleError("curl error: Could not open connection")))
-  expect_true(LandR:::.isSCANFIv3AccessError(simpleError("Operation timed out")))
-
-  expect_false(LandR:::.isSCANFIv3AccessError(simpleError("subscript out of bounds")))
-  expect_false(LandR:::.isSCANFIv3AccessError(simpleError("non-numeric argument")))
-})
-
-test_that(".withSCANFIv3Access explains an access failure and keeps the original error", {
-  err <- tryCatch(
-    LandR:::.withSCANFIv3Access(
-      stop(simpleError("HTTP response code said 403")),
-      what = "the SCANFI v3 land cover map",
-      dataYear = 2020
-    ),
-    error = function(e) conditionMessage(e)
-  )
-  flat <- gsub("[[:space:]]+", " ", err)
-
-  expect_match(flat, "Could not download the SCANFI v3 land cover map (V3 2020)", fixed = TRUE)
-  expect_match(flat, "ftp.maps.canada.ca", fixed = TRUE)
-  expect_match(flat, "ftp://ftp.maps.canada.ca", fixed = TRUE)
-  expect_match(flat, "HTTP response code said 403", fixed = TRUE)
-})
-
-test_that(".withSCANFIv3Access says there is no connection when the server cannot be reached", {
-  msg <- function(e) tryCatch(
-    LandR:::.withSCANFIv3Access(stop(e), what = "the SCANFI v3 land cover map", dataYear = 2020),
-    error = function(e) gsub("[[:space:]]+", " ", conditionMessage(e))
-  )
-
-  ## no internet: retrying never helps, so say so and point to a local copy
-  for (original in c("curl error: Could not resolve host: ftp.maps.canada.ca",
-                     "Failed to connect to ftp.maps.canada.ca port 443: Connection refused")) {
-    flat <- msg(simpleError(original))
-    expect_match(flat, "Could not download the SCANFI v3 land cover map (V3 2020)", fixed = TRUE)
-    expect_match(flat, "no internet connection", fixed = TRUE)
-    expect_match(flat, "machine with internet", fixed = TRUE)
-    expect_false(grepl("retry later|under load", flat))
-    expect_match(flat, original, fixed = TRUE)
-  }
-
-  ## the server refusing us is a different situation and keeps the retry advice
-  flat <- msg(simpleError("HTTP response code said 403"))
-  expect_match(flat, "retry later", fixed = TRUE)
-  expect_false(grepl("no internet connection", flat, fixed = TRUE))
-})
-
-test_that(".withSCANFIv3Access leaves unrelated errors alone", {
-  err <- tryCatch(
-    LandR:::.withSCANFIv3Access(stop("something else broke"), what = "the SCANFI v3 land cover map"),
-    error = function(e) conditionMessage(e)
-  )
-  expect_identical(err, "something else broke")
 })
 
 test_that("prepInputs_SCANFI_LCC_FAO(dataVersion = 'V3') reads a windowed study area", {
@@ -147,12 +52,6 @@ test_that("prepInputs_SCANFI_LCC_FAO(dataVersion = 'V3') reads a windowed study 
   expect_true(all(terra::values(out) %in% c(scanfiV3ToCanadaLCC$lcc, 240, NA)))
 })
 
-test_that(".scanfiLCCFAOSource() gives V3's NRCan COG for the year", {
-  src <- LandR:::.scanfiLCCFAOSource(2025, "V3")
-  expect_identical(src$url, LandR:::.scanfiV3Url(2025))
-  expect_identical(src$targetFile, "cog_SCANFI_landcover_2025_v3_20260528.tif")
-})
-
 test_that("prepInputs_SCANFI_LCC_FAO(dataVersion = 'V3') reads through prepInputs with the study area", {
   ## The first V3 version bypassed prepInputs() with its own reader that only honoured `to`;
   ## makeFireSenseLCC() passes cropTo + maskTo, so every FireSense run failed. V3 must take
@@ -162,13 +61,14 @@ test_that("prepInputs_SCANFI_LCC_FAO(dataVersion = 'V3') reads through prepInput
   local_mocked_bindings(prepInputs = function(...) {
     got <<- list(...)
     stop("stop after capture")
-  })
+  }, .package = "forestInputs")
   cropTo <- terra::rast(xmin = 0, xmax = 90, ymin = 0, ymax = 90, resolution = 30, crs = "EPSG:3979")
   maskTo <- terra::as.polygons(terra::ext(0, 60, 0, 60), crs = "EPSG:3979")
   expect_error(prepInputs_SCANFI_LCC_FAO(year = 2020, dataVersion = "V3", cropTo = cropTo,
                                          maskTo = maskTo, destinationPath = withr::local_tempdir()),
                "stop after capture")
-  expect_identical(got$url, LandR:::.scanfiV3Url(2020))
+  expect_identical(got$url, forestInputs:::.scanfiV3Url(2020))
+  expect_identical(got$targetFile, "cog_SCANFI_landcover_2020_v3_20260528.tif")
   expect_true(all(c("cropTo", "maskTo") %in% names(got)))
 })
 
@@ -178,8 +78,9 @@ test_that("prepInputs_SCANFI_LCC_FAO(dataVersion = 'V3') recodes what prepInputs
                     crs = "EPSG:3979", vals = c(1L, 2L, 4L, 8L, 9L, 17L))
   local_mocked_bindings(
     prepInputs = function(...) v3,
-    .forestLandFor = function(lcc, ...) terra::setValues(lcc, 0L) ## no forest land
+    .package = "forestInputs"
   )
+  local_mocked_bindings(.forestLandFor = function(lcc, ...) terra::setValues(lcc, 0L)) ## no forest land
   out <- prepInputs_SCANFI_LCC_FAO(year = 2020, dataVersion = "V3", cropTo = v3,
                                    destinationPath = withr::local_tempdir())
   expect_identical(as.vector(terra::values(out, mat = FALSE)), c(20, 30, 60, 50, 220, 0))
@@ -190,4 +91,31 @@ test_that("scanfiYears() returns the years each SCANFI version publishes", {
   expect_identical(scanfiYears("V3"), 1985L:2025L)
   expect_identical(scanfiYears(), scanfiYears("V2"))
   expect_error(scanfiYears("V1"))
+})
+
+test_that("no R file or help page of LandR names NRCan's old FTP host, which stopped answering in 2026-12", {
+  files <- c(list.files(test_path("..", "..", "R"), full.names = TRUE),
+             list.files(test_path("..", "..", "man"), full.names = TRUE))
+  skip_if(length(files) == 0L, "source files are not installed")
+  expect_false(any(vapply(files, function(f) any(grepl("ftp.maps.canada.ca", readLines(f, warn = FALSE), fixed = TRUE)),
+                          logical(1))))
+})
+
+test_that("the kNN and Canada land cover sources are forestInputs', on the new host", {
+  expect_match(forestInputs::inputsUrl("knn_species", year = 2011), "^https://download-telecharger.services.geo.ca/")
+  expect_match(forestInputs::inputsUrl("knn_biomass", year = 2001), "^https://download-telecharger.services.geo.ca/")
+  expect_identical(LandR::prepInputsLCC, forestInputs::prepInputsLCC)
+})
+
+test_that("prepRawBiomassMap(dataSource = 'KNN') downloads with the browser user agent from forestInputs' url", {
+  withr::local_options(reproducible.cachePath = withr::local_tempdir(), reproducible.useCache = FALSE,
+                       reproducible.useragent = NULL)
+  got <- NULL
+  local_mocked_bindings(prepInputs = function(...) {
+    got <<- c(list(...), ua = getOption("reproducible.useragent"))
+    terra::rast(nrows = 2, ncols = 2, vals = 1:4)
+  })
+  prepRawBiomassMap(dataSource = "KNN", dataYear = "2011", destinationPath = withr::local_tempdir())
+  expect_identical(got$url, forestInputs::inputsUrl("knn_biomass", year = 2011))
+  expect_match(got$ua, "Mozilla/5.0")
 })

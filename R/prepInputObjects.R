@@ -333,15 +333,11 @@ makeMinRelativeB <- function(pixelCohortData) {
   ## D. Cyr's values result in too many cohorts in more moisture-limited forests of Western Canada.
   ## https://github.com/dcyr/LANDIS-II_IA_generalUseFiles/blob/master/LandisInputs/BSW/biomass-succession-main-inputs_BSW_Baseline.txt
   ##
-  ## Adjusted values for western forests:
+  ## Adjusted values for western forests are in minRelativeBDefaults()
+  ## (D. Cyr's X1-X5 were 0.2, 0.4, 0.5, 0.7, 0.9).
   minRelativeB <- data.frame(
     ecoregionGroup = as.factor(levels(pixelData$ecoregionGroup)),
     minRelativeBDefaults()
-    # X1 = 0.15, ## 0.2
-    # X2 = 0.25, ## 0.4
-    # X3 = 0.50, ## 0.5
-    # X4 = 0.75, ## 0.7
-    # X5 = 0.85  ## 0.9
   )
 
   return(minRelativeB)
@@ -383,9 +379,9 @@ makePixelGroupMap <- function(pixelCohortData, rasterToMatch) {
 #'
 #'
 #' @param dataSource Character. One of KNN, NTEMS, or SCANFI.
-#'   Defaults to KNN for `dataYear` 2001.
+#'   Defaults to SCANFI (V2) for `dataYear` 2020.
 #'   Also available:
-#'   - KNN for `dataYear` 2011;
+#'   - KNN for `dataYear` 2001 or 2011;
 #'   - NTEMS for `dataYear` 2015;
 #'   - SCANFI for `dataYear` 2000, 2010, or 2020.
 #'
@@ -417,18 +413,8 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
   }
   if (is.null(Args$url)) {
     if (dataSource == "KNN") {
-      if (dataYear == "2011") {
-        Args$url <- paste0(
-          "http://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-          "canada-forests-attributes_attributs-forests-canada/2011-attributes_attributs-2011/",
-          "NFI_MODIS250m_2011_kNN_Structure_Biomass_TotalLiveAboveGround_v1.tif"
-        )
-      } else if (dataYear == "2001") {
-        Args$url <- paste0(
-          "http://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
-          "canada-forests-attributes_attributs-forests-canada/2001-attributes_attributs-2001/",
-          "NFI_MODIS250m_2001_kNN_Structure_Biomass_TotalLiveAboveGround_v1.tif"
-        )
+      if (dataYear %in% c("2001", "2011")) {
+        Args$url <- forestInputs::inputsUrl("knn_biomass", year = dataYear)
       } else {
         stop("KNN data is available for 2001 or 2011 only")
       }
@@ -504,7 +490,9 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
     Args2$quick <- c("writeTo")
   }
 
-  rawBiomassMap <- .withSCANFIAccess(
+  ## NRCan's host refuses the kNN layer without a browser user agent
+  withUA <- if (identical(dataSource, "KNN")) forestInputs::withBrowserUserAgent else identity
+  rawBiomassMap <- withUA(.withSCANFIAccess(
     do.call(prepInputs, args = Args) |>
       Cache(quick = Args2$quick, .functionName = "prepInputsRawBiomassMap", omitArgs = Args2$omitArgs),
     what = "the SCANFI biomass map",
@@ -514,7 +502,7 @@ prepRawBiomassMap <- function(dataSource = "SCANFI", dataYear = "2020", dataVers
     url = Args$url,
     alternatives = c("KNN", "NTEMS"),
     enabled = identical(dataSource, "SCANFI")
-  )
+  ))
 
   return(rawBiomassMap)
 }
