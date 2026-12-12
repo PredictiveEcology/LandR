@@ -9,6 +9,19 @@ utils::globalVariables(c(
 .scanfi_v1_years <- seq(2000L, 2020L, 10L)
 .scanfi_v2_years <- seq(1985L, 2025L, 5L)
 
+#' The years SCANFI publishes
+#'
+#' @param version `"V2"` (every 5 years, 1985-2025; species, biomass, age) or `"V3"` (every
+#'   year, 1985-2025; land cover).
+#'
+#' @return Integer vector of years.
+#'
+#' @export
+scanfiYears <- function(version = c("V2", "V3")) {
+  version <- match.arg(version)
+  as.integer(switch(version, V2 = .scanfi_v2_years, V3 = forestInputs::scanfiV3Years))
+}
+
 #' Canada administrative boundaries
 #'
 #' @param src Character. One of "stats_can" or (if `geodata` package is installed) "geodata".
