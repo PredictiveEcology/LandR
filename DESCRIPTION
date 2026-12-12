@@ -28,7 +28,7 @@ Depends:
 Imports:
     cli,
     data.table,
-    forestInputs (>= 0.0.1.9001),
+    forestInputs (>= 0.0.1.9006),
     Formula,
     fpCompare,
     ggplot2,
@@ -151,7 +151,6 @@ Collate:
     'prepInputs_SCANFI_structure.R'
     'prepSpeciesLayers.R'
     'scanfi-access.R'
-    'scanfi-v3.R'
     'scanfiMirror.R'
     'seedDispersalLANDIS.R'
     'serotiny-resprouting.R'
