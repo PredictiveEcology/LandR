@@ -9,7 +9,7 @@
 \arguments{
 \item{year}{A year the given \code{dataVersion} publishes.}
 
-\item{dataVersion}{"V1" or "V2".}
+\item{dataVersion}{"V1" or "V2" (V3 is read by \code{\link[forestInputs:prepInputsSCANFIv3LCC]{forestInputs::prepInputsSCANFIv3LCC()}}).}
 }
 \value{
 A list with \code{url} and \code{targetFile}.
