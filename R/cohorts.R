@@ -476,7 +476,8 @@ updateCohortData <- function(
 #'
 #' @return
 #' A `list` with 2 `data.table` objects, `cohortData` and `pixelGroupMap`,
-#' each updated based on missing `pixelGroups` in the other.
+#' each updated based on missing `pixelGroups` in the other. A pixel whose `pixelGroup` has no
+#' cohorts left becomes `0` (empty, still on the landscape), not `NA`.
 #'
 #' @export
 rmMissingCohorts <- function(
@@ -494,10 +495,12 @@ rmMissingCohorts <- function(
   if (any(whPgsStillInCDGoneFromPGM)) {
     cohortData <- cohortData[!whPgsStillInCDGoneFromPGM]
   }
-  ## REMOVE pixels in pixelGroupMap that are no longer in the cohortData
+  ## EMPTY pixels in pixelGroupMap whose pixelGroup is no longer in the cohortData: they are 0 (no cohorts, still on
+  ## the landscape and able to receive seed), as Biomass_core does when all of a pixelGroup's cohorts die; NA would
+  ## take them off the landscape for good
   whPgsStillInPGMGoneFromCD <- onMap & !pgv %in% cohortData$pixelGroup
   if (any(whPgsStillInPGMGoneFromCD)) {
-    pixelGroupMap[which(whPgsStillInPGMGoneFromCD)] <- NA
+    pixelGroupMap[which(whPgsStillInPGMGoneFromCD)] <- 0L
   }
 
   assertCohortData(

@@ -1,10 +1,10 @@
 # LandR
 
 <!-- badges: start -->
-[![R build status](https://github.com/PredictiveEcology/LandR/workflows/R-CMD-check/badge.svg)](https://github.com/PredictiveEcology/LandR/actions)
+[![R build status](https://github.com/PredictiveEcology/LandR/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/PredictiveEcology/LandR/actions)
 [![CRAN_Status_Badge](http://www.r-pkg.org/badges/version/LandR)](https://cran.r-project.org/package=LandR)
 [![CRAN Downloads](http://cranlogs.r-pkg.org/badges/grand-total/LandR)](https://cran.r-project.org/package=LandR)
-[![Codecov test coverage](https://codecov.io/gh/PredictiveEcology/LandR/branch/master/graph/badge.svg)](https://app.codecov.io/gh/PredictiveEcology/LandR?branch=master)
+[![Codecov test coverage](https://codecov.io/gh/PredictiveEcology/LandR/branch/main/graph/badge.svg)](https://app.codecov.io/gh/PredictiveEcology/LandR?branch=main)
 <!-- badges: end -->
 
 **Landscape Ecosystem Modelling in R**
@@ -17,8 +17,8 @@ Models are implemented as `SpaDES` modules.
 
 ### Current release
 
-[![R build status](https://github.com/PredictiveEcology/LandR/workflows/R-CMD-check/badge.svg?branch=master)](https://github.com/PredictiveEcology/LandR/actions)
-[![Codecov test coverage](https://codecov.io/gh/PredictiveEcology/LandR/branch/master/graph/badge.svg)](https://app.codecov.io/gh/PredictiveEcology/LandR?branch=master)
+[![R build status](https://github.com/PredictiveEcology/LandR/actions/workflows/R-CMD-check.yaml/badge.svg?branch=main)](https://github.com/PredictiveEcology/LandR/actions)
+[![Codecov test coverage](https://codecov.io/gh/PredictiveEcology/LandR/branch/main/graph/badge.svg)](https://app.codecov.io/gh/PredictiveEcology/LandR?branch=main)
 
 **Install from CRAN:**
 
@@ -36,7 +36,7 @@ install_github("PredictiveEcology/LandR", dependencies = TRUE)
 
 ### Development version
 
-[![R build status](https://github.com/PredictiveEcology/LandR/workflows/R-CMD-check/badge.svg?branch=development)](https://github.com/PredictiveEcology/LandR/actions)
+[![R build status](https://github.com/PredictiveEcology/LandR/actions/workflows/R-CMD-check.yaml/badge.svg?branch=development)](https://github.com/PredictiveEcology/LandR/actions)
 [![Codecov test coverage](https://codecov.io/gh/PredictiveEcology/LandR/branch/development/graph/badge.svg)](https://app.codecov.io/gh/PredictiveEcology/LandR?branch=development)
 
 **Install from GitHub:**

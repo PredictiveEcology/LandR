@@ -35,6 +35,7 @@ convertUnwantedLCC2 <- function(classesToReplace = 34:36, rstLCC, nIterations = 
     pixels = integer(0), possLCC = integer(0)
   )
   iterations <- 1
+  pixelsToNA <- integer() # set only when some pixels find no replacement within nIterations
   # remove the lines that have the code "classesToReplace"
   repeatsOnSameUnwanted <- 0
 

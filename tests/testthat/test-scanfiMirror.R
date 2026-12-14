@@ -31,7 +31,7 @@ test_that("an unrelated URL is left alone", {
 })
 
 test_that("every manifest url is on the current arbutus host", {
-  m <- utils::read.csv(system.file("extdata", "arbutus_manifest_SCANFI_v2.csv", package = "LandR"),
+  m <- utils::read.csv(system.file("extdata", "arbutus_manifest_SCANFI_v2.csv", package = "forestInputs"),
                        stringsAsFactors = FALSE)
   expect_true(all(startsWith(m$url, "https://object-arbutus.alliancecan.ca/")))
   expect_false(any(grepl("cloud.computecanada.ca", m$url, fixed = TRUE)))
@@ -67,22 +67,18 @@ test_that("the default remap can be switched off", {
   expect_null(.withScanfiRemap(getOption("reproducible.urlRemap")))
 })
 
-test_that("SCANFI downloads run under the default remap, and leave no global option", {
-  skip_if_not("makeUrlRemap" %in% getNamespaceExports("reproducible"))
+## One option for both packages: forestInputs' option switched the stand age reads only, and
+## LandR's other SCANFI readers kept using the mirror
+test_that("forestInputs.scanfiMirror switches LandR's SCANFI readers too", {
   withr::local_options(list(reproducible.urlRemap = NULL, LandR.scanfiMirror = TRUE,
-                            reproducible.cachePath = withr::local_tempdir(),
-                            reproducible.useMemoise = FALSE))
-  seen <- NULL
-  testthat::local_mocked_bindings(
-    prepInputs = function(...) {
-      seen <<- getOption("reproducible.urlRemap")
-      terra::rast(nrows = 2, ncols = 2, vals = 50)
-    }
-  )
-  suppressMessages(prepInputsStandAgeMap(dataSource = "SCANFI", dataYear = 2020, dataVersion = "V2",
-                                         destinationPath = withr::local_tempdir(), fireURL = NA))
-  expect_true(is.function(seen))
-  expect_null(getOption("reproducible.urlRemap"))
+                            forestInputs.scanfiMirror = FALSE))
+  expect_null(.withScanfiRemap(getOption("reproducible.urlRemap")))
+  expect_identical(.scanfiMirrorOn(), forestInputs:::.scanfiMirrorOn())
+})
+
+test_that("LandR's scanfiUrlRemap() is forestInputs' (one manifest)", {
+  expect_identical(LandR::scanfiUrlRemap, forestInputs::scanfiUrlRemap)
+  expect_false(nzchar(system.file("extdata", "arbutus_manifest_SCANFI_v2.csv", package = "LandR")))
 })
 
 test_that("the forest-land land cover reads run under the default remap too", {
@@ -111,24 +107,6 @@ test_that("the forest-land land cover reads run under the default remap too", {
     expect_true(.scanfiLCCFAOSource(y, "V2")$url %in% remapped, info = paste("year", y))
   }
   expect_null(getOption("reproducible.urlRemap"))
-})
-
-test_that("a supplied ageURL reaches prepInputs for SCANFI V1 and V2", {
-  withr::local_options(reproducible.cachePath = withr::local_tempdir(), reproducible.useMemoise = FALSE)
-  seen <- character()
-  testthat::local_mocked_bindings(
-    prepInputs = function(..., url = NULL) {
-      seen <<- c(seen, url)
-      terra::rast(nrows = 2, ncols = 2, vals = 50)
-    }
-  )
-  dPath <- withr::local_tempdir()
-  mine <- c(V1 = "https://example.invalid/my_age_v1.tif", V2 = "https://example.invalid/my_age_v2.tif")
-  for (v in c("V1", "V2")) {
-    suppressMessages(prepInputsStandAgeMap(dataSource = "SCANFI", dataYear = 2020, dataVersion = v,
-                                           ageURL = mine[[v]], destinationPath = dPath, fireURL = NA))
-  }
-  expect_equal(seen, unname(mine))
 })
 
 test_that("access errors name the mirror when it failed, Google Drive when Drive did", {

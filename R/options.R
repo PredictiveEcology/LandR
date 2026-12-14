@@ -55,7 +55,8 @@
 #'     Default: `TRUE`. When no `reproducible.urlRemap` is set, LandR fetches SCANFI from the
 #'     PredictiveEcology arbutus mirror instead of Google Drive for the length of each SCANFI
 #'     download, so the ids that 404 for anonymous users resolve and no login is needed; see
-#'     [scanfiUrlRemap()].
+#'     [scanfiUrlRemap()]. `forestInputs.scanfiMirror`, when set, takes precedence; it switches
+#'     the mirror for LandR and forestInputs alike.
 #'   }
 #'   \item{`verbose`}{
 #'     Default: `1`. The default `verbose` argument of functions that report their progress,

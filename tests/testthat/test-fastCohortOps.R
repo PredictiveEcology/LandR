@@ -1,6 +1,7 @@
 ## leadingByPixelGroup() (behind vegTypeGenerator() and vegTypeMapGenerator()), .initiateNewCohorts(),
 ## calcSeverityB() and rmMissingCohorts() were made faster without changing a result. The expected
-## values are what the code before the change returned on the inputs in helper-fastCohortOps.R.
+## values are what the code before the change returned on the inputs in helper-fastCohortOps.R, except that
+## rmMissingCohorts() now empties (0) the pixels it used to set to NA.
 
 expected <- readRDS(test_path("fixtures", "fastCohortOps-expected.rds"))
 got <- fastCohortOpsRun()

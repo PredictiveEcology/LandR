@@ -96,7 +96,7 @@ test_that(".withSCANFIAccess names the mirror setting that applies to a V2 Drive
   expect_false(grepl("urlRemap|scanfiMirror", msg()))   # the mirror was on; nothing to change
 
   withr::local_options(list(LandR.scanfiMirror = FALSE))
-  expect_match(msg(), "options(LandR.scanfiMirror = TRUE)", fixed = TRUE)
+  expect_match(msg(), "options(forestInputs.scanfiMirror = TRUE)", fixed = TRUE)
 
   ## a remap of the user's own: say to check it covers the file, not to turn LandR's on
   withr::local_options(list(reproducible.urlRemap = function(url, filename) NULL, LandR.scanfiMirror = TRUE))

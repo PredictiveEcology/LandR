@@ -24,7 +24,7 @@ testthat::test_that("test prepRawBiomassMap", {
   ))
 
   biomassURL <- paste0(
-    "http://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/",
+    "https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/",
     "canada-forests-attributes_attributs-forests-canada/2011-attributes_attributs-2011/",
     "NFI_MODIS250m_2011_kNN_Structure_Biomass_TotalLiveAboveGround_v1.tif"
   )

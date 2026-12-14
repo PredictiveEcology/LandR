@@ -84,7 +84,7 @@
 #'         source: <https://raw.githubusercontent.com/dcyr/LANDIS-II_IA_generalUseFiles/master/speciesTraits.csv>}
 #'   \item{LandR}{species names used by `LandR`; the common key for matching rows}
 #'   \item{KNN}{species names from the CFS kNN species layers; source:
-#'         <https://ftp.maps.canada.ca/pub/nrcan_rncan/Forests_Foret/canada-forests-attributes_attributs-forests-canada/2011-attributes_attributs-2011/>}
+#'         <https://download-telecharger.services.geo.ca/pub/nrcan_rncan/Forests_Foret/canada-forests-attributes_attributs-forests-canada/2011-attributes_attributs-2011/>}
 #'   \item{CASFRI}{species names from the Common Attribute Schema for Forest Resource
 #'         Inventories (CASFRI); source: <https://github.com/CASFRI/CASFRI>}
 #'   \item{Latin_full}{full Latin names, following The Plant List}
