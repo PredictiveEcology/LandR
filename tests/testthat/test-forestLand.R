@@ -46,6 +46,84 @@ test_that("forestLandMask(): needs at least one source", {
   expect_error(forestLandMask(), "at least one of")
 })
 
+## The multi-pass body that forestLandMask() had before it was rewritten as one lapp(), kept as the
+## reference the one-pass version must match: values, NA pattern, data type, names and geometry.
+.forestLandMaskMultiPass <- function(lccList = list(), faoRas = NULL,
+                                     treedClasses = LandR:::.treedLCCClasses,
+                                     faoForestCodes = c(1L, 2L)) {
+  masks <- lapply(lccList, function(r) LandR:::.naTo0(terra::`%in%`(r, treedClasses)))
+  if (!is.null(faoRas)) {
+    masks <- c(masks, list(LandR:::.naTo0(terra::`%in%`(faoRas, faoForestCodes))))
+  }
+  if (!length(masks)) {
+    stop("forestLandMask() needs at least one of `lccList` or `faoRas`.")
+  }
+  LandR:::.naTo0(Reduce(function(a, b) a | b, masks))
+}
+
+expectSameMask <- function(...) {
+  new <- forestLandMask(...)
+  ref <- .forestLandMaskMultiPass(...)
+  expect_s4_class(new, "SpatRaster")
+  expect_identical(terra::values(new), terra::values(ref))
+  expect_identical(is.na(terra::values(new)), is.na(terra::values(ref)))
+  expect_identical(names(new), names(ref))
+  expect_identical(terra::nlyr(new), terra::nlyr(ref))
+  expect_identical(terra::datatype(new), terra::datatype(ref))
+  expect_true(terra::compareGeom(new, ref, stopOnError = FALSE))
+  invisible(new)
+}
+
+test_that("forestLandMask(): the one-pass version matches the multi-pass one", {
+  ## classes in and out of the treed set (81, 210, 220, 230), NA cells, a float value, FAO 0/1/2
+  a <- lccRas(c(210, NA, 20, 230, 81, 0));              names(a) <- "a"
+  b <- lccRas(c(NA, NA, 210, 1, 2, 220.5));             names(b) <- "b"
+  d <- lccRas(c(220, 33, NA, NA, 100, 5));              names(d) <- "d"
+  f <- lccRas(c(1, 2, 0, NA, NA, 1));                   names(f) <- "f"
+  allNA <- lccRas(rep(NA_real_, 6));                    names(allNA) <- "allNA"
+
+  expectSameMask(lccList = list(a))
+  expectSameMask(lccList = list(a, b))
+  expectSameMask(lccList = list(a, b, d))
+  expectSameMask(faoRas = f)
+  expectSameMask(lccList = list(a), faoRas = f)
+  expectSameMask(lccList = list(a, b, d), faoRas = f)
+  expectSameMask(lccList = list(allNA))
+  expectSameMask(lccList = list(allNA), faoRas = allNA)
+  ## argument variants
+  expectSameMask(lccList = list(a, b), treedClasses = c(20L, 33L))
+  expectSameMask(lccList = list(a, b), treedClasses = 210)
+  expectSameMask(lccList = list(a, b), treedClasses = c(210, NA))
+  expectSameMask(lccList = list(a), faoRas = f, faoForestCodes = 1L)
+  expectSameMask(lccList = list(a), faoRas = f, faoForestCodes = 2L)
+  expectSameMask(faoRas = f, faoForestCodes = c(0L, 1L))
+})
+
+test_that("forestLandMask(): the one-pass version matches for multi-layer, file-backed and on-disk inputs", {
+  m <- c(lccRas(c(210, NA, 20, 230, 81, 0)), lccRas(c(NA, 220, 33, 1, 2, 230)))
+  names(m) <- c("y1", "y2")
+  m2 <- c(lccRas(c(1, 2, 0, NA, NA, 1)), lccRas(c(0, 0, 0, 2, 2, 0)))
+  names(m2) <- c("k1", "k2")
+  expectSameMask(lccList = list(m))
+  expectSameMask(lccList = list(m), faoRas = m2)
+
+  ## a file-backed input
+  tf <- withr::local_tempfile(fileext = ".tif")
+  terra::writeRaster(lccRas(c(210, NA, 20, 230, 81, 0)), tf, datatype = "INT1U", NAflag = 255)
+  expectSameMask(lccList = list(terra::rast(tf), lccRas(c(NA, 220, 33, 1, 2, 230))))
+
+  ## results that terra writes to disk instead of keeping in memory
+  oldOpts <- terra::terraOptions(print = FALSE, todisk = TRUE)
+  on.exit(terra::terraOptions(todisk = FALSE), add = TRUE)
+  expectSameMask(lccList = list(lccRas(c(210, NA, 20, 230, 81, 0)), lccRas(c(NA, 220, 33, 1, 2, 230))),
+                 faoRas = lccRas(c(1, 2, 0, NA, NA, 1)))
+})
+
+test_that("forestLandMask(): layers that do not line up are an error", {
+  expect_error(forestLandMask(lccList = list(lccRas(c(210, NA, 20, 230, 81, 0)),
+                                             c(lccRas(1:6), lccRas(6:1)))), "same number of layers")
+})
+
 test_that(".applyForestLand(): non-treed forest land becomes the disturbed code", {
   mask <- forestLandMask(lccList = list(lccRas(lcc2015)), faoRas = lccRas(faoLayer))
   out <- .applyForestLand(lccRas(lccY), mask, disturbedCode = 240)

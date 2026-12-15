@@ -43,15 +43,33 @@
 forestLandMask <- function(lccList = list(), faoRas = NULL,
                            treedClasses = .treedLCCClasses,
                            faoForestCodes = c(1L, 2L)) {
-  masks <- lapply(lccList, function(r) .naTo0(terra::`%in%`(r, treedClasses)))
-  if (!is.null(faoRas)) {
-    masks <- c(masks, list(.naTo0(terra::`%in%`(faoRas, faoForestCodes))))
-  }
-  if (!length(masks)) {
+  layers <- c(lccList, if (!is.null(faoRas)) list(faoRas))
+  if (!length(layers)) {
     stop("forestLandMask() needs at least one of `lccList` or `faoRas`.")
   }
-  ## `|` returns a logical layer while a single `%in%` returns 1/0, so flatten either to 1/0
-  .naTo0(Reduce(function(a, b) a | b, masks))
+  nIn <- length(lccList)
+  classes <- c(rep(list(treedClasses), nIn), if (!is.null(faoRas)) list(faoForestCodes))
+  nOut <- terra::nlyr(layers[[1]])
+  if (any(vapply(layers, terra::nlyr, numeric(1)) != nOut)) {
+    stop("forestLandMask(): every land-cover layer and `faoRas` must have the same number of layers.")
+  }
+  ## one pass over the stacked layers, not a `%in%`, an NA-to-0 and an `|` per layer: each of those
+  ## is a full-size raster, and ~40 of them at 30 m can fill memory or disk for a large study area.
+  ## `%in%` is FALSE for NA (unless `classes` has an NA), so the result has no NA either.
+  x <- do.call(c, unname(layers))
+  out <- terra::lapp(x, function(...) {
+    v <- list(...)
+    res <- vapply(seq_len(nOut), function(j) {
+      hit <- FALSE
+      for (i in seq_along(classes)) {
+        hit <- hit | (v[[(i - 1L) * nOut + j]] %in% classes[[i]])
+      }
+      as.numeric(hit)
+    }, numeric(length(v[[1]])))
+    if (nOut == 1L) as.vector(res) else matrix(res, ncol = nOut)
+  })
+  names(out) <- names(layers[[1]])
+  out
 }
 
 #' Label the forest land that has no trees this year
