@@ -314,8 +314,8 @@ convert_SCANFI_LCC_codes <- function(year = 2000, dataVersion = "V2", writeTo = 
 #'    `r .scanfi_v2_years` possible for V2. `r min(forestInputs::scanfiV3Years)`-`r max(forestInputs::scanfiV3Years)`
 #'    (every year) possible for V3.
 #' @param dataVersion Character. SCANFI product version for data, case-insensitive (`"v3"` is
-#'    `"V3"`); any other value than "V1", "V2" or "V3" stops with an error. Default is currently "V2".
-#'    "V1" also available. "V3" reads land cover directly from NRCan's https COG server
+#'    `"V3"`); any other value than "V1", "V2" or "V3" stops with an error.
+#'    Default is currently "V2". "V1" also available. "V3" reads land cover directly from NRCan's https COG server
 #'    ([forestInputs::prepInputsSCANFIv3LCC()]) and applies [forestInputs::scanfiV3ToCanadaLCC]; use it for non-forest land cover only -- species,
 #'    biomass and age layers are still V2 (`loadSCANFISpeciesLayers()`,
 #'    `prepInputs_SCANFI_structure()`).
