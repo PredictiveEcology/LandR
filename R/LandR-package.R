@@ -31,7 +31,6 @@
 #' @importFrom grDevices colorRampPalette dev.off png
 #' @importFrom httr2 request
 #' @importFrom lme4 glmer lmer
-#' @importFrom MuMIn r.squaredGLMM
 #' @importFrom parallel mclapply
 #' @importFrom pemisc factorValues2
 #' @importFrom raster calc deratify dropLayer extension levels NAvalue<- projectExtent

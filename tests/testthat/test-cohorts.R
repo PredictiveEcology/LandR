@@ -307,6 +307,18 @@ testthat::test_that("statsModel fits when a response-side column is constant", {
   expect_s3_class(out$mod, "glm")
 })
 
+testthat::test_that("statsModel() fits without MuMIn, with rsq NA and a message", {
+  testthat::local_mocked_bindings(.hasMuMIn = function() FALSE)
+  set.seed(1)
+  d <- data.frame(x = 1:30, g = factor(rep(1:3, 10)))
+  d$y <- 2 * d$x + rnorm(30)
+  expect_message(out <- statsModel(modelFn = quote(glm(y ~ x)), .specialData = d),
+                 "R squared not calculated.*MuMIn")
+  expect_s3_class(out$mod, "glm")
+  expect_identical(out$rsq, NA)
+  expect_length(out$pred, 30L)
+})
+
 testthat::test_that("imputeBadAgeModelDefault() imputes on the log(age) scale", {
   ## The whole point of this model is that a prediction can never come back negative.
   ## That only holds if the response really is log(age), not age.

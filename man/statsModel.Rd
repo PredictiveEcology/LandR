@@ -20,6 +20,8 @@ note above about study areas colliding.}
 }
 \description{
 This does a few things including R squared, gets the fitted values.
+The R squared (\code{rsq}, from \code{MuMIn::r.squaredGLMM()}) is \code{NA}, with a message, when MuMIn is
+not installed; MuMIn needs R >= 4.4.
 It appears that running the models "as is" without this wrapper does not work with \code{Cache}.
 The return of the model in a list solves this problem.
 For Caching, do NOT omit \code{.specialData} via \code{omitArgs}. It was once recommended, on the
