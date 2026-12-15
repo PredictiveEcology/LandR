@@ -10,7 +10,8 @@ convert_SCANFI_LCC_codes(year = 2000, dataVersion = "V2", writeTo = NULL, ...)
 \item{year}{data year for SCANFI landcover data. 2000, 2010, and 2020 possible for V1.
 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025 possible for V2.}
 
-\item{dataVersion}{Character. SCANFI product version for data. Default is currently V2. V1 also available.}
+\item{dataVersion}{Character. SCANFI product version for data, case-insensitive (\code{"v2"} is
+\code{"V2"}). Default is currently V2. V1 also available. Any other value stops with an error.}
 
 \item{writeTo}{Optional character. If supplied, the converted layer is written to this
 file as a tiled, LZW-compressed \code{INT1U} GeoTIFF (\code{NAflag = 255}). All output codes
