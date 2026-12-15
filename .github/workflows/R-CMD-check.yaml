@@ -36,3 +36,5 @@ jobs:
         remotes::install_github("RNCan/BioSimClient_R")
         remotes::install_github("CeresBarros/biomod2@dev_currentCeres")
         remotes::install_github("PredictiveEcology/map@development")
+      ## R 4.3, the oldest R in Depends, without suggested packages, so the floor is tested.
+      extra-config: '[{"config":{"os":"ubuntu-latest","nosuggests":true,"r":"4.3"}}]'

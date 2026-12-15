@@ -193,7 +193,6 @@ import(ggplot2)
 import(methods)
 import(patchwork)
 importFrom(Formula,Formula)
-importFrom(MuMIn,r.squaredGLMM)
 importFrom(RColorBrewer,
   brewer.pal,
   brewer.pal.info

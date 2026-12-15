@@ -1806,6 +1806,8 @@ dropTerm <- function(form, term, dropRanEff = TRUE) {
 #' The generic statistical model to run (`lmer` or `glmer`)
 #'
 #' This does a few things including R squared, gets the fitted values.
+#' The R squared (`rsq`, from `MuMIn::r.squaredGLMM()`) is `NA`, with a message, when MuMIn is
+#' not installed; MuMIn needs R >= 4.4.
 #' It appears that running the models "as is" without this wrapper does not work with `Cache`.
 #' The return of the model in a list solves this problem.
 #' For Caching, do NOT omit `.specialData` via `omitArgs`. It was once recommended, on the
@@ -1829,8 +1831,6 @@ dropTerm <- function(form, term, dropRanEff = TRUE) {
 #'
 #' @export
 statsModel <- function(modelFn, uniqueEcoregionGroups, sumResponse, .specialData) {
-  .requireNamespace("MuMIn", stopOnFALSE = TRUE)
-
   ## convert model call to vector of arguments
   modelArgs <- as.character(modelFn)
   names(modelArgs) <- names(modelFn)
@@ -1922,7 +1922,19 @@ statsModel <- function(modelFn, uniqueEcoregionGroups, sumResponse, .specialData
 
   mod <- do.call(fun, modelArgs)
 
-  list(mod = mod, pred = fitted(mod), rsq = MuMIn::r.squaredGLMM(mod))
+  ## MuMIn refits a null model from the model's call, here, where `.specialData` is: keep it in this frame
+  rsq <- if (.hasMuMIn()) MuMIn::r.squaredGLMM(mod) else .noRSquared()
+  list(mod = mod, pred = fitted(mod), rsq = rsq)
+}
+
+## MuMIn is suggested, not imported, because it needs R >= 4.4; the R squared is only reported.
+.hasMuMIn <- function() requireNamespace("MuMIn", quietly = TRUE)
+
+.noRSquared <- function() {
+  message("statsModel(): R squared not calculated: it needs the MuMIn package",
+          if (getRversion() < "4.4.0") ", which needs R >= 4.4; to calculate it, update R to at least 4.4"
+          else "; to calculate it, install.packages(\"MuMIn\")")
+  NA
 }
 
 #' Default columns that define cohorts
