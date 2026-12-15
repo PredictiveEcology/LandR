@@ -1,6 +1,11 @@
 # LandR (development version)
 
-* SCANFI `dataVersion` is now case-insensitive (`"v2"` is `"V2"`) in `prepInputs_SCANFI_LCC_FAO()`, `convert_SCANFI_LCC_codes()`, `loadSCANFISpeciesLayers()`, `prepRawBiomassMap()`, `prepSpeciesLayers_SCANFI()`, `speciesPresentFromSCANFI()`, `prepInputs_SCANFI_structure()` (V2 only) and the internal `.scanfiLCCFAOSource()`, and any other value stops with an error. Before, `"v3"` silently built V2 land cover and `"v2"` skipped the check that the year exists.
+* SCANFI `dataVersion` is now case-insensitive (`"v2"` is `"V2"`) in
+  `prepInputs_SCANFI_LCC_FAO()`, `convert_SCANFI_LCC_codes()`, `loadSCANFISpeciesLayers()`,
+  `prepRawBiomassMap()`, `prepSpeciesLayers_SCANFI()`, `speciesPresentFromSCANFI()`,
+  `prepInputs_SCANFI_structure()` (V2 only) and the internal `.scanfiLCCFAOSource()`, and any
+  other value stops with an error. Before, `"v3"` silently built V2 land cover and `"v2"` skipped
+  the check that the year exists.
 
 * MuMIn moved from Imports to Suggests. It needs R >= 4.4, so LandR could not install on R 4.3, its stated minimum. Only `statsModel()` uses it, for the R squared it reports; without MuMIn, `statsModel()` still fits the model, returns `rsq = NA` and says how to get it (on R < 4.4, update R). Biomass_borealDataPrep and Biomass_core need no change. CI now checks R 4.3.
 

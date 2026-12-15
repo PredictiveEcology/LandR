@@ -147,3 +147,12 @@ test_that("the other SCANFI readers check dataVersion before any download", {
   expect_error(prepInputs_SCANFI_structure("height", year = 1900, dataVersion = "v2"),
                "available for 1985")
 })
+
+test_that("loadSCANFISpeciesLayers() checks dataVersion; loadkNNSpeciesLayers() has none", {
+  expect_error(
+    loadSCANFISpeciesLayers(dPath = tempdir(), sppEquiv = LandR::sppEquivalencies_CA,
+                            dataVersion = "V3"),
+    "dataVersion must"
+  )
+  expect_false("dataVersion" %in% all.names(body(LandR:::loadkNNSpeciesLayers)))
+})
