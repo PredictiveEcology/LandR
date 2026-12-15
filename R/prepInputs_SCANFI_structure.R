@@ -35,7 +35,8 @@
 #'
 #' @param attribute `"height"` (metres) or `"closure"` (percent crown closure).
 #' @param year one of `r paste(LandR:::.scanfi_v2_years, collapse = ", ")`.
-#' @param dataVersion SCANFI product version. Only `"V2"` publishes these layers.
+#' @param dataVersion SCANFI product version, case-insensitive. Only `"V2"` publishes these
+#'   layers; any other value stops with an error.
 #' @param ... passed to [reproducible::prepInputs()] and [reproducible::Cache()]; pass one of
 #'   `to`, `cropTo` or `rasterToMatch` -- the national rasters are large.
 #'
@@ -45,9 +46,8 @@
 prepInputs_SCANFI_structure <- function(attribute = c("height", "closure"), year = 2020,
                                         dataVersion = "V2", ...) {
   attribute <- match.arg(attribute)
-  if (!identical(dataVersion, "V2")) {
-    stop("SCANFI height and closure layers are published for V2 only")
-  }
+  ## height and closure layers are published for V2 only
+  dataVersion <- .checkSCANFIVersion(dataVersion, "V2")
   if (!(as.integer(year) %in% .scanfi_v2_years)) {
     stop("SCANFI V2 ", attribute, " is available for ",
          paste(.scanfi_v2_years, collapse = ", "), " only")

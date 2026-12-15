@@ -136,3 +136,14 @@ test_that("SCANFI dataVersion is case-insensitive and unknown versions stop", {
   expect_error(LandR:::.scanfiLCCFAOSource(2020, "V3"), "dataVersion must")
   expect_error(LandR:::.scanfiLCCFAOSource(2020, "foo"), "dataVersion must")
 })
+
+test_that("the other SCANFI readers check dataVersion before any download", {
+  expect_error(prepRawBiomassMap("SCANFI", "2020", dataVersion = "foo"), "dataVersion must")
+  expect_error(prepRawBiomassMap("SCANFI", "2020", dataVersion = "V3"), "dataVersion must")
+  expect_error(prepSpeciesLayers_SCANFI(dataVersion = "V4"), "dataVersion must")
+  expect_error(speciesPresentFromSCANFI(dataVersion = "foo"), "dataVersion must")
+  expect_error(prepInputs_SCANFI_structure("height", dataVersion = "v1"), "dataVersion must")
+  ## lower case V2 passes the version check and reaches the year check
+  expect_error(prepInputs_SCANFI_structure("height", year = 1900, dataVersion = "v2"),
+               "available for 1985")
+})

@@ -5,7 +5,7 @@ test_that("prepInputs_SCANFI_structure rejects years and versions it cannot serv
   expect_error(prepInputs_SCANFI_structure("closure", year = 1984),
                "available for 1985")
   expect_error(prepInputs_SCANFI_structure("height", year = 2020, dataVersion = "V1"),
-               "published for V2 only")
+               "dataVersion must be one of \"V2\"")
   expect_error(prepInputs_SCANFI_structure("biomass", year = 2020), "'arg' should be one of")
 })
 

@@ -16,7 +16,8 @@ speciesPresentFromSCANFI(
 \item{year}{data year for SCANFI data. 2000, 2010, and 2020 possible for V1.
 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020 (default), 2025 possible for V2.}
 
-\item{dataVersion}{Character. SCANFI product version for data. Default is currently V2. V1 also available.}
+\item{dataVersion}{Character. SCANFI product version for data, case-insensitive (\code{"v2"} is
+\code{"V2"}). Default is currently V2. V1 also available. Any other value stops with an error.}
 
 \item{dPath}{A character string indicating where to download all the SCANFI layers}
 
