@@ -24,7 +24,8 @@ Also available:
 \item{dataYear}{Numeric. Year for which data is obtained. Can be 2001 or 2011 for KNN, 2015 for NTEMS,
 2000, 2010, or 2020 for SCANFI V1, or 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020 (default), 2025 possible for V2.}
 
-\item{dataVersion}{Character. SCANFI product version for data. Default is currently V2. V1 also available.}
+\item{dataVersion}{Character. SCANFI product version for data, case-insensitive (\code{"v2"} is
+\code{"V2"}). Default is currently V2. V1 also available. Any other value stops with an error.}
 
 \item{...}{arguments passed to \code{\link[reproducible:prepInputs]{reproducible::prepInputs()}} and \code{\link[reproducible:Cache]{reproducible::Cache()}}.
 If the following arguments are not provided, the following values will be used:

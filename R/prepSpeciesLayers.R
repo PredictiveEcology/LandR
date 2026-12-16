@@ -263,7 +263,8 @@ CASFRItoSpRasts <- function(
 #' @param outputPath character, specifying the output directory to use
 #' @param url if `NULL`, the default, use the default source url
 #' @param dataYear Year for the data obtained. 2000, 2010, or 2020 (default) possible.
-#' @param dataVersion character. Data version for SCANFI. V2 is default.
+#' @param dataVersion character. Data version for SCANFI, case-insensitive. V2 is default;
+#'   V1 also available. Any other value stops with an error.
 #' @template studyArea
 #' @template rasterToMatch
 #' @param to,cropTo,projectTo,maskTo passed to [reproducible::prepInputs()]; see
@@ -550,6 +551,7 @@ prepSpeciesLayers_SCANFI <- function(
     ...
 ) {
   stopifnot(requireNamespace("RCurl", quietly = TRUE))
+  dataVersion <- .checkSCANFIVersion(dataVersion, c("V1", "V2"))
 
   dots <- list(...)
 

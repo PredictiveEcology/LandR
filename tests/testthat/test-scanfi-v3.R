@@ -112,3 +112,47 @@ test_that("prepRawBiomassMap(dataSource = 'KNN') downloads with the browser user
   expect_identical(got$url, forestInputs::inputsUrl("knn_biomass", year = 2011))
   expect_match(got$ua, "Mozilla/5.0")
 })
+
+test_that("SCANFI dataVersion is case-insensitive and unknown versions stop", {
+  expect_identical(LandR:::.checkSCANFIVersion("v2"), "V2")
+  expect_identical(LandR:::.checkSCANFIVersion("v3"), "V3")
+  expect_error(LandR:::.checkSCANFIVersion("V4"), "dataVersion must be one of")
+  expect_error(LandR:::.checkSCANFIVersion("foo"), "dataVersion must be one of")
+  expect_error(LandR:::.checkSCANFIVersion(c("V2", "V3")), "dataVersion must be one of")
+
+  ## the year check follows the normalised version, so "v2"/"v3" are no longer skipped
+  expect_error(prepInputs_SCANFI_LCC_FAO(year = 1900, dataVersion = "v2"), "V2 Landcover")
+  expect_error(prepInputs_SCANFI_LCC_FAO(year = 1900, dataVersion = "v3"), "V3 Landcover")
+  expect_error(prepInputs_SCANFI_LCC_FAO(year = 2020, dataVersion = "V4"), "dataVersion must")
+  expect_error(prepInputs_SCANFI_LCC_FAO(year = 2020, dataVersion = "foo"), "dataVersion must")
+
+  expect_error(convert_SCANFI_LCC_codes(year = 1900, dataVersion = "v2"), "V2 Landcover")
+  expect_error(convert_SCANFI_LCC_codes(dataVersion = "V3"), "dataVersion must")
+
+  expect_identical(LandR:::.scanfiLCCFAOSource(2020, "v1")$targetFile,
+                   LandR:::.scanfiLCCFAOSource(2020, "V1")$targetFile)
+  expect_identical(LandR:::.scanfiLCCFAOSource(2020, "v2")$targetFile,
+                   LandR:::.scanfiLCCFAOSource(2020, "V2")$targetFile)
+  expect_error(LandR:::.scanfiLCCFAOSource(2020, "V3"), "dataVersion must")
+  expect_error(LandR:::.scanfiLCCFAOSource(2020, "foo"), "dataVersion must")
+})
+
+test_that("the other SCANFI readers check dataVersion before any download", {
+  expect_error(prepRawBiomassMap("SCANFI", "2020", dataVersion = "foo"), "dataVersion must")
+  expect_error(prepRawBiomassMap("SCANFI", "2020", dataVersion = "V3"), "dataVersion must")
+  expect_error(prepSpeciesLayers_SCANFI(dataVersion = "V4"), "dataVersion must")
+  expect_error(speciesPresentFromSCANFI(dataVersion = "foo"), "dataVersion must")
+  expect_error(prepInputs_SCANFI_structure("height", dataVersion = "v1"), "dataVersion must")
+  ## lower case V2 passes the version check and reaches the year check
+  expect_error(prepInputs_SCANFI_structure("height", year = 1900, dataVersion = "v2"),
+               "available for 1985")
+})
+
+test_that("loadSCANFISpeciesLayers() checks dataVersion; loadkNNSpeciesLayers() has none", {
+  expect_error(
+    loadSCANFISpeciesLayers(dPath = tempdir(), sppEquiv = LandR::sppEquivalencies_CA,
+                            dataVersion = "V3"),
+    "dataVersion must"
+  )
+  expect_false("dataVersion" %in% all.names(body(LandR:::loadkNNSpeciesLayers)))
+})

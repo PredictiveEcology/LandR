@@ -140,7 +140,8 @@ Otherwise the raster is excluded from the output. Defaults to 10.}
 
 \item{dataYear}{Year for the data obtained. 2000, 2010, or 2020 (default) possible.}
 
-\item{dataVersion}{character. Data version for SCANFI. V2 is default.}
+\item{dataVersion}{character. Data version for SCANFI, case-insensitive. V2 is default;
+V1 also available. Any other value stops with an error.}
 
 \item{to, cropTo, projectTo, maskTo}{passed to \code{\link[reproducible:prepInputs]{reproducible::prepInputs()}}; see
 \code{\link[reproducible:postProcessTo]{reproducible::postProcessTo()}}. \strong{\code{prepSpeciesLayers_SCANFI()} only} -- the other

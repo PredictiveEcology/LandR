@@ -277,7 +277,8 @@ speciesPresentFromNTEMS <- function(
 #' @param year data year for SCANFI data. 2000, 2010, and 2020 possible for V1.
 #'    1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020 (default), 2025 possible for V2.
 #'
-#' @param dataVersion Character. SCANFI product version for data. Default is currently V2. V1 also available.
+#' @param dataVersion Character. SCANFI product version for data, case-insensitive (`"v2"` is
+#'    `"V2"`). Default is currently V2. V1 also available. Any other value stops with an error.
 #'
 #' @param minPctCover An integer indicating what percent cover a species must have
 #' in a pixel to be considered present in that pixel.
@@ -314,6 +315,7 @@ speciesPresentFromSCANFI <- function(
   res = 2400,
   minPctCover = 10
 ) {
+  dataVersion <- .checkSCANFIVersion(dataVersion, c("V1", "V2"))
   studyAreaED <- Cache(
     prepInputs,
     url = "https://sis.agr.gc.ca/cansis/nsdb/ecostrat/district/ecodistrict_shp.zip",
