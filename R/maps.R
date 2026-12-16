@@ -22,6 +22,17 @@ scanfiYears <- function(version = c("V2", "V3")) {
   as.integer(switch(version, V2 = .scanfi_v2_years, V3 = forestInputs::scanfiV3Years))
 }
 
+## SCANFI version, upper-cased; stops on a version the caller's function does not handle, so a
+## mistyped one cannot fall through to V2.
+.checkSCANFIVersion <- function(dataVersion, allowed = c("V1", "V2", "V3")) {
+  v <- if (is.character(dataVersion) && length(dataVersion) == 1L) toupper(dataVersion) else NA
+  if (!isTRUE(v %in% allowed)) {
+    stop("dataVersion must be one of ", paste(dQuote(allowed, FALSE), collapse = ", "),
+         " (case-insensitive); got ", paste(format(dataVersion), collapse = ", "))
+  }
+  v
+}
+
 #' Canada administrative boundaries
 #'
 #' @param src Character. One of "stats_can" or (if `geodata` package is installed) "geodata".
@@ -156,7 +167,8 @@ defineFlammable <- function(
 #' @param year data year for SCANFI landcover data. 2000, 2010, and 2020 possible for V1.
 #'    1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025 possible for V2.
 #'
-#' @param dataVersion Character. SCANFI product version for data. Default is currently V2. V1 also available.
+#' @param dataVersion Character. SCANFI product version for data, case-insensitive (`"v2"` is
+#'    `"V2"`). Default is currently V2. V1 also available. Any other value stops with an error.
 #'
 #' @param writeTo Optional character. If supplied, the converted layer is written to this
 #'    file as a tiled, LZW-compressed `INT1U` GeoTIFF (`NAflag = 255`). All output codes
@@ -171,6 +183,7 @@ defineFlammable <- function(
 #'
 #' @export
 convert_SCANFI_LCC_codes <- function(year = 2000, dataVersion = "V2", writeTo = NULL, ...) {
+  dataVersion <- .checkSCANFIVersion(dataVersion, c("V1", "V2"))
   if (dataVersion == "V1") {
     if (!(year %in% .scanfi_v1_years)) {
       stop("SCANFI V1 Landcover does not exist for this year")
@@ -271,12 +284,14 @@ convert_SCANFI_LCC_codes <- function(year = 2000, dataVersion = "V2", writeTo = 
 #' Where one year of SCANFI land cover, in Canada LCC class codes, comes from
 #'
 #' @param year A year the given `dataVersion` publishes.
-#' @param dataVersion "V1" or "V2" (V3 is read by [forestInputs::prepInputsSCANFIv3LCC()]).
+#' @param dataVersion "V1" or "V2", case-insensitive; any other value stops. (V3 is read by
+#'    [forestInputs::prepInputsSCANFIv3LCC()].)
 #'
 #' @return A list with `url` and `targetFile`.
 #'
 #' @keywords internal
 .scanfiLCCFAOSource <- function(year, dataVersion = "V2") {
+  dataVersion <- .checkSCANFIVersion(dataVersion, c("V1", "V2"))
   ids <- if (dataVersion == "V1") {
     c("2000" = "1zqzTSDk9mtyRhcQuMsRMK2WDwkuk24kt",
       "2010" = "1q1LOewgbanVUAySCyJqjc8VcSl4958TP",
@@ -311,9 +326,11 @@ convert_SCANFI_LCC_codes <- function(year = 2000, dataVersion = "V2", writeTo = 
 #' @param year data year for SCANFI landcover data. `r .scanfi_v1_years` possible for V1.
 #'    `r .scanfi_v2_years` possible for V2. `r min(forestInputs::scanfiV3Years)`-`r max(forestInputs::scanfiV3Years)`
 #'    (every year) possible for V3.
-#' @param dataVersion Character. SCANFI product version for data. Default is currently "V2".
-#'    "V1" also available. "V3" reads land cover directly from NRCan's https COG server
-#'    ([forestInputs::prepInputsSCANFIv3LCC()]) and applies [forestInputs::scanfiV3ToCanadaLCC]; use it for non-forest land cover only -- species,
+#' @param dataVersion Character. SCANFI product version for data, case-insensitive (`"v3"` is
+#'    `"V3"`); any other value than "V1", "V2" or "V3" stops with an error.
+#'    Default is currently "V2". "V1" also available. "V3" reads land cover directly from
+#'    NRCan's https COG server ([forestInputs::prepInputsSCANFIv3LCC()]) and applies
+#'    [forestInputs::scanfiV3ToCanadaLCC]; use it for non-forest land cover only -- species,
 #'    biomass and age layers are still V2 (`loadSCANFISpeciesLayers()`,
 #'    `prepInputs_SCANFI_structure()`).
 #' @param disturbedCode value assigned to pixels that are forest land but not treed in `year`
@@ -343,6 +360,7 @@ prepInputs_SCANFI_LCC_FAO <- function(
   convertibleClasses = NULL,
   ...
 ) {
+  dataVersion <- .checkSCANFIVersion(dataVersion)
   if (dataVersion == "V1") {
     if (!(year %in% .scanfi_v1_years)) {
       stop("SCANFI V1 Landcover for this year is unavailable")
@@ -351,7 +369,7 @@ prepInputs_SCANFI_LCC_FAO <- function(
     if (!(year %in% .scanfi_v2_years)) {
       stop("SCANFI V2 Landcover does not exist for this year")
     }
-  } else if (dataVersion == "V3") {
+  } else {
     if (!(year %in% forestInputs::scanfiV3Years)) {
       stop("SCANFI V3 Landcover does not exist for this year")
     }
@@ -1285,7 +1303,8 @@ loadkNNSpeciesLayersValidation <- function(
 #' @param year data year for SCANFI data. 2000, 2010, and 2020 possible for V1.
 #'    1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020 (default), 2025 possible for V2.
 #'
-#' @param dataVersion Character. SCANFI product version for data. Default is currently V2. V1 also available.
+#' @param dataVersion Character. SCANFI product version for data, case-insensitive (`"v2"` is
+#'    `"V2"`). Default is currently V2. V1 also available. Any other value stops with an error.
 #'
 #' @param SCANFINamesCol character string indicating the column in `sppEquiv` containing SCANFI
 #'                       species names. Default `"SCANFI"` for when `sppEquivalencies_CA` is used.
@@ -1319,6 +1338,7 @@ loadSCANFISpeciesLayers <- function(
   url = NULL,
   ...
 ) {
+  dataVersion <- .checkSCANFIVersion(dataVersion, c("V1", "V2"))
   dots <- list(...)
   oPath <- if (!is.null(dots$outputPath)) dots$outputPath else dPath
 

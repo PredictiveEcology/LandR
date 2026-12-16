@@ -16,7 +16,8 @@ prepInputs_SCANFI_structure(
 
 \item{year}{one of 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025.}
 
-\item{dataVersion}{SCANFI product version. Only \code{"V2"} publishes these layers.}
+\item{dataVersion}{SCANFI product version, case-insensitive. Only \code{"V2"} publishes these
+layers; any other value stops with an error.}
 
 \item{...}{passed to \code{\link[reproducible:prepInputs]{reproducible::prepInputs()}} and \code{\link[reproducible:Cache]{reproducible::Cache()}}; pass one of
 \code{to}, \code{cropTo} or \code{rasterToMatch} -- the national rasters are large.}

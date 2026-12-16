@@ -21,9 +21,11 @@ prepInputs_SCANFI_LCC_FAO(
 1985, 1990, 1995, 2000, 2005, 2010, 2015, 2020, 2025 possible for V2. 1985-2025
 (every year) possible for V3.}
 
-\item{dataVersion}{Character. SCANFI product version for data. Default is currently "V2".
-"V1" also available. "V3" reads land cover directly from NRCan's https COG server
-(\code{\link[forestInputs:prepInputsSCANFIv3LCC]{forestInputs::prepInputsSCANFIv3LCC()}}) and applies \link[forestInputs:scanfiV3ToCanadaLCC]{forestInputs::scanfiV3ToCanadaLCC}; use it for non-forest land cover only -- species,
+\item{dataVersion}{Character. SCANFI product version for data, case-insensitive (\code{"v3"} is
+\code{"V3"}); any other value than "V1", "V2" or "V3" stops with an error.
+Default is currently "V2". "V1" also available. "V3" reads land cover directly from
+NRCan's https COG server (\code{\link[forestInputs:prepInputsSCANFIv3LCC]{forestInputs::prepInputsSCANFIv3LCC()}}) and applies
+\link[forestInputs:scanfiV3ToCanadaLCC]{forestInputs::scanfiV3ToCanadaLCC}; use it for non-forest land cover only -- species,
 biomass and age layers are still V2 (\code{loadSCANFISpeciesLayers()},
 \code{prepInputs_SCANFI_structure()}).}
 

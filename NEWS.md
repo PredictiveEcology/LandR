@@ -2,6 +2,12 @@
 
 * `makeAndCleanInitialCohortData()` message about removing cohorts with `B = 0` and `age > 0` now has spaces around its counts (it printed "affected4875cohorts, in1831pixels" and "leaving2938309pixels"). So do the same kind of run-together messages and warnings in `makeAndCleanInitialCohortData()`, `.BIOMOD_ModelingRetry()`, `sppHarmonize()`, `prepInputObjects()` and the `maxB` estimation functions. The "(affects … cohorts" message now closes its parenthesis, and the "--> resulting in" and "--> keeping" lines no longer end in a stray one. The "Formula changed to" message in `statsModel()` prints the model call on one line, without the run of spaces where it was wrapped.
 * MuMIn moved from Imports to Suggests. It needs R >= 4.4, so LandR could not install on R 4.3, its stated minimum. Only `statsModel()` uses it, for the R squared it reports; without MuMIn, `statsModel()` still fits the model, returns `rsq = NA` and says how to get it (on R < 4.4, update R). Biomass_borealDataPrep and Biomass_core need no change. CI now checks R 4.3.
+* SCANFI `dataVersion` is now case-insensitive (`"v2"` is `"V2"`) in
+  `prepInputs_SCANFI_LCC_FAO()`, `convert_SCANFI_LCC_codes()`, `loadSCANFISpeciesLayers()`,
+  `prepRawBiomassMap()`, `prepSpeciesLayers_SCANFI()`, `speciesPresentFromSCANFI()`,
+  `prepInputs_SCANFI_structure()` (V2 only) and the internal `.scanfiLCCFAOSource()`, and any
+  other value stops with an error. Before, `"v3"` silently built V2 land cover and `"v2"` skipped
+  the check that the year exists.
 
 * MuMIn moved from Imports to Suggests. It needs R >= 4.4, so LandR could not install on R 4.3, its stated minimum. Only `statsModel()` uses it, for the R squared it reports; without MuMIn, `statsModel()` still fits the model, returns `rsq = NA` and says how to get it (on R < 4.4, update R). Biomass_borealDataPrep and Biomass_core need no change. CI now checks R 4.3.
 
